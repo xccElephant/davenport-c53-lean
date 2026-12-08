@@ -1,0 +1,943 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.95in,bottom=0.95in,left=1in,right=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Sharpened Upper Bounds for the Davenport Constant C53 of Cn3: A Machine-Verified Proof of C53 <= 56/17},
+  pdfauthor={Chucheng Xiang}
+]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\aff}{\operatorname{aff}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\sconst}{\mathsf{s}}
+\newcommand{\dav}{D}
+
+\title{\bfseries Sharpened Upper Bounds for the Davenport Constant $C_{53}$ of $C_n^3$:\\[2pt]
+A Machine-Verified Proof of $C_{53} \le \frac{56}{17}$}
+
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}. ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Standalone Lean~4.33.1 + Mathlib formalization and verification bundle: \url{https://github.com/xccElephant/davenport-c53-lean}.}}
+
+\date{December 9, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\dav(G)$ denote the Davenport constant of a finite abelian group $G$, and let
+\[
+C_{53} := \sup_{n \ge 2} \frac{\dav(C_n^3) - 1}{n - 1}
+\]
+be the maximal normalized Davenport constant among the rank-three homogeneous groups $C_n^3 = (\Z/n\Z)^3$ (Problem~53a in Tao's Optimization Constants repository). While it is conjectured that $\dav(C_n^3) = 3n - 2$ for every $n \ge 2$ (equivalently $C_{53} = 3$), the sharpest previously established uniform upper bound was $C_{53} \le 4$ due to Grinsztajn (May~2026), improving Zakarczemny's $C_{53} \le 20369$ (2019).
+
+In this paper we establish three new uniform upper bounds on $C_{53}$, each completely formalized and machine-verified end to end in Lean~4.33.1 with Mathlib (6,958 lines, zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}, and an explicit definitional \texttt{rfl} bridge to \texttt{google-deepmind/formal-conjectures\#9075}):
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item \textbf{Unconditional bound (zero external literature inputs):}
+  \[
+    3 \le C_{53} \le \frac{56}{17} \approx 3.29411765,
+  \]
+  eliminating $70.6\%$ of the previously open gap $[3,4]$.
+  \item \textbf{Purely algebraic unconditional bound (zero finite case enumerations):}
+  \[
+    C_{53} \le \frac{115}{34} \approx 3.38235294.
+  \]
+  \item \textbf{Parametric bound under the peer-reviewed input $\eta(C_5^3) \le 33$:}
+  \[
+    \eta(C_5^3) \le 33 \implies C_{53} \le \frac{233}{71} \approx 3.28169014,
+  \]
+  eliminating $71.8\%$ of the gap $[3,4]$ (with the global bottleneck shifted to $n = 143 = 11 \cdot 13$).
+\end{enumerate}
+Our proof introduces four technical components: (i) a \emph{$J^2$-factor polynomial-ring interpolation theorem} proving $s_{\le p+r}(C_p^3) \le 19p - 30 - 8r$ for every prime $p \ge 3$ and $0 \le r \le (p-3)/2$, extending the linear-in-$p$ polynomial method of Han and Zhang (October~2026); (ii) an explicit three-step closed-form multi-zero-sum estimate $\dav_k(C_p^3) \le pk + \lfloor(355p - 507)/54\rfloor$ valid for all primes $p \ge 7$ and $k \ge 12$, derived from a self-contained Chu--Vandermonde proof of $\dav_2(C_p^3) = (9p-5)/2$ and Bhowmik--Schlage-Puchta's $s_{\le (3p-1)/2}(C_p^3) \le 6p-3$ (correcting a minor typographical slip in the latter paper's Lemma~2.3); (iii) a self-contained $\GL_2(\F_5)$-reduced proof of $\eta(C_5^3) \le 53$ requiring only pure kernel \texttt{decide} on $256 + 920$ normalized tuples; and (iv) a one-line telescoping invariant yielding a complete 7-case proof covering all integers $n \ge 2$.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 11B75, 11P70, 20K01, 68V20.\\
+\noindent\textbf{Keywords:} Davenport constant, zero-sum theory, rank-three finite abelian groups, Olson's theorem, Freeze--Schmid recurrence, polynomial method, Lean~4 formal verification.
+
+%======================================================================
+\section{Introduction and Summary of Main Results}
+\label{sec:intro}
+%======================================================================
+
+For a finite abelian group $(G,+)$, the \emph{Davenport constant} $\dav(G)$ is the least positive integer $\ell$ such that every sequence $S = (g_1,\dots,g_\ell)$ of length $\ell$ over $G$ contains a nonempty zero-sum subsequence $\sum_{i \in I} g_i = 0$ ($\varnothing \neq I \subseteq \{1,\dots,\ell\}$). Writing $G \cong C_{n_1} \oplus \cdots \oplus C_{n_r}$ with $1 < n_1 \mid \cdots \mid n_r$, the elementary lower bound
+\[
+\dav(G) \ge \dav^*(G) := 1 + \sum_{i=1}^r (n_i - 1)
+\]
+is attained whenever $G$ is a $p$-group (Olson~\cite{Olson1969}) or has rank $r \le 2$ (Olson~\cite{Olson1969b}; van Emde Boas and Kruyswijk~\cite{vEBK1969}). For rank $r = 3$, it is a long-standing conjecture (see Gao and Geroldinger~\cite[Conjecture~3.5]{GG2006}) that $\dav(G) = \dav^*(G)$ holds for every rank-three finite abelian group, and in particular that
+\begin{equation}
+\label{eq:rank3-conj}
+\dav(C_n^3) = 3(n-1) + 1 = 3n - 2 \qquad \text{for all } n \ge 2.
+\end{equation}
+
+To quantify uniform progress toward~\eqref{eq:rank3-conj}, Tao's Optimization Constants repository~\cite{TaoOpt53a} tracks the supremum
+\begin{equation}
+\label{eq:C53-def}
+C_{53} := \sup_{n \ge 2} \frac{\dav(C_n^3) - 1}{n - 1}.
+\end{equation}
+The elementary lower bound gives $C_{53} \ge 3$, while~\eqref{eq:rank3-conj} is equivalent to $C_{53} = 3$. Prior upper bounds progressed as follows:
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item Chintamani, Moriya, Gao, Paul, and Thangadurai~\cite{CMMPT2012} established $\dav(C_n^3) \le 3^{\omega(n)}(n-1) + 1$ (non-uniform in $\omega(n)$).
+  \item Zakarczemny~\cite[Corollary~3.11]{Zak2019} proved the first uniform bound $C_{53} \le 20369$.
+  \item Grinsztajn~\cite{Grinsztajn2026} (May~2026) achieved a major reduction to $\dav(C_n^3) \le 4n - P(n) - 2$, where $P(n) = \max_{p^a \parallel n} p^a \ge 2$, yielding $C_{53} \le 4$.
+  \item Very recently, Gao, Geroldinger, Wang, and Zeng~\cite{GGWZ2026} (December~2026) proved that for every fixed $r \ge 3$ there exists an ineffective threshold $N(r)$ such that $\dav(C_n^r) = r(n-1)+1$ for all $n > N(r)$; while this yields $\limsup_{n \to \infty} (\dav(C_n^3)-1)/(n-1) = 3$, the ineffectivity of $N(3)$ yields no explicit upper bound on the supremum $C_{53}$.
+\end{itemize}
+
+\subsection{Why the Previous Bound Bottlenecked at \texorpdfstring{$4$}{4}}
+
+Applying the inductive method $\dav(C_{pm}^3) \le \dav_{\dav(C_m^3)}(C_p^3)$ iteratively along a factorization $n = Q r_1 \cdots r_s$ starting from a prime power $Q$ ($\dav(C_Q^3) = 3Q - 2$) with local linear estimates $\dav_k(C_p^3) \le pk + A(p)$ yields the telescoping inequality
+\[
+\frac{\dav(C_n^3)}{n} \le 3 - \frac{2}{Q} + \sum_{i=1}^s \frac{A(r_i)}{Q r_1 \cdots r_i}.
+\]
+Three structural bottlenecks pinned~\cite{Grinsztajn2026} at $C_{53} \le 4$:
+\begin{enumerate}[nosep,leftmargin=1.6em]
+  \item \emph{Quadratic growth of $\eta(C_p^3)$:} Classical bounds of Bhowmik and Schlage-Puchta~\cite{BSP2012,BSP2017} gave $\eta(C_p^3) \le 3p^2 - 4p - 3$, forcing $A(p) \approx p^2$. On semiprimes $n = pq$ with consecutive large primes $p < q$, $3 + A(p)/(pq) \to 3 + 1 = 4$.
+  \item \emph{Suboptimal peeling order and base selection:} Starting from $P(n) = \max_{p^a \parallel n} p^a$ rather than choosing the optimal prime-power base and peeling remaining primes in increasing order of $A(r)/(r-1)$ sacrifices substantial telescoping cancellations.
+  \item \emph{Coarse multi-zero-sum base and extraction step:} Starting from $\dav_1(C_p^3) = 3p - 2$ instead of the exact second Davenport constant $\dav_2(C_p^3) = (9p-5)/2$ and using a single jump from length $(3p-1)/2$ down to length $p$ inflates $A(p)$ across all primes $p \ge 5$.
+\end{enumerate}
+
+The October~2026 breakthrough of Han and Zhang~\cite{HanZhang2026} proved the uniform linear bound $\sconst(C_n^r) \le \binom{2r}{r}(n-1)+1$ via a remarkably short polynomial-ring argument. For $r = 3$, this replaces $O(p^2)$ with $O(p)$, immediately unlocking $C_{53} < 4$. By tightening Han--Zhang's nilpotency exponent from $J^{3p} = 0$ to $J^{3p-2} = 0$, introducing a new $J^2$-factor interpolation family for $s_{\le p+r}(C_p^3)$, proving $\eta(C_5^3) \le 53$ completely from scratch, and combining these with a one-line telescoping invariant, we obtain the following main results.
+
+\subsection{Main Theorem}
+
+\begin{theorem}[Main Bounds on $C_{53}$, Lean-Verified]
+\label{thm:main}
+Let $C_{53} = \sup_{n \ge 2} (\dav(C_n^3)-1)/(n-1)$ and let $\eta(C_5^3) = s_{\le 5}(C_5^3)$. Then:
+\begin{enumerate}[label=\textup{(\alph*)},nosep,leftmargin=2em]
+  \item \textup{(Lower bound)} $C_{53} \ge 3$.
+  \item \textup{(Unconditional zero-external-axiom bound)}
+  \[
+    C_{53} \le \frac{56}{17} = 3.2941176470\ldots
+  \]
+  \item \textup{(Purely algebraic unconditional bound, zero finite searches)}
+  \[
+    C_{53} \le \frac{115}{34} = 3.3823529411\ldots
+  \]
+  \item \textup{(Modular $p=5$ hook)} If $A_5 \le 22$ satisfies $\dav_k(C_5^3) \le 5k + A_5$ for all $k \ge 13$, then
+  \[
+    C_{53} \le \max\!\left(\frac{233}{71},\ \frac{94 + A_5}{34}\right).
+  \]
+  \item \textup{(Parametric main bound)} Assuming $\eta(C_5^3) \le 33$ (Gao, Hou, Schmid, and Thangadurai~\cite{GHST2007}),
+  \[
+    C_{53} \le \frac{233}{71} = 3.2816901408\ldots
+  \]
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:summary-tiers} compares all verified tiers (including two Phase-1 milestone bounds also exported in our Lean library). Note that our unconditional zero-external bound $56/17 \approx 3.2941$ already cuts $70.6\%$ of the gap $[3,4]$ and strictly improves even the Phase-1 conditional bound $471/142 \approx 3.3169$.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of machine-verified bounds on $C_{53}$ in \texttt{DavenportC53/Main.lean}.}
+\label{tab:summary-tiers}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Lean Declaration (\texttt{Constant53.*}) & Bound & Decimal & Bottleneck $n$ & Gap Cut \\
+\midrule
+\texttt{c53\_lower\_bound} & $C_{53} \ge 3$ & $\ge 3.00000000$ & prime powers $p^a$ & --- \\
+\texttt{c53\_upper\_bound} & $C_{53} \le 4$ & $\le 4.00000000$ & (closes \texttt{\#9075}) & baseline \\
+\texttt{c53\_le\_58\_div\_17} & $C_{53} \le 58/17$ & $\le 3.41176471$ & $n = 35$ (Ph.~1, 0-ext) & $58.8\%$ \\
+\texttt{c53\_le\_115\_div\_34} & $C_{53} \le 115/34$ & $\le 3.38235294$ & $n = 35$ (pure alg.) & $61.8\%$ \\
+\texttt{c53\_le\_471\_div\_142\_of\_eta5\_le\_33} & $C_{53} \le 471/142$ & $\le 3.31690141$ & $n = 143$ ($\eta_5 \le 33$, Ph.~1) & $68.3\%$ \\
+\textbf{\texttt{c53\_le\_56\_div\_17}} & $\mathbf{C_{53} \le 56/17}$ & $\mathbf{\le 3.29411765}$ & $\mathbf{n = 35}$ \textbf{(0-ext main)} & $\mathbf{70.6\%}$ \\
+\textbf{\texttt{c53\_le\_233\_div\_71\_of\_eta5\_le\_33}} & $\mathbf{C_{53} \le 233/71}$ & $\mathbf{\le 3.28169014}$ & $\mathbf{n = 143}$ ($\eta_5 \le 33$) & $\mathbf{71.8\%}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Preliminaries: Group-Ring Nilpotence, Induction, and Freeze--Schmid}
+\label{sec:prelim}
+%======================================================================
+
+For a finite abelian group $G$ and positive integers $k, L$, we recall four standard zero-sum constants (formalized in \texttt{DavenportC53/Defs.lean}):
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item $\dav_k(G)$ (the \emph{$k$-th generalized Davenport constant}): the least $\ell$ such that every sequence of length $\ell$ over $G$ contains $k$ pairwise disjoint nonempty zero-sum subsequences; in particular $\dav_1(G) = \dav(G)$.
+  \item $s_{\le L}(G)$: the least $\ell$ such that every sequence of length $\ell$ over $G$ has a nonempty zero-sum subsequence of length at most $L$.
+  \item $\eta(G) := s_{\le \exp(G)}(G)$ (where $\exp(G)$ is the exponent of $G$).
+  \item $\sconst_L(G)$: the least $\ell$ such that every sequence of length $\ell$ over $G$ has a zero-sum subsequence of exact length $L$; we write $\sconst(G) := \sconst_{\exp(G)}(G)$ for the Erd\H{o}s--Ginzburg--Ziv constant.
+\end{itemize}
+For any sequence $S$ over $G$ and $j \ge 0$, let $N^j(S)$ denote the number of subsequences of $S$ of length $j$ with sum $0$ (with $N^0(S) = 1$). Notice that zero-padding any sequence $S$ of length $\ell$ by $0^{L-1}$ yields a sequence of length $\ell + L - 1$; any $L$-term zero-sum subsequence of $0^{L-1} \cdot S$ must retain at least one element of $S$, giving the elementary inequality
+\begin{equation}
+\label{eq:zero-pad}
+s_{\le L}(G) \le \sconst_L(G) - (L - 1).
+\end{equation}
+
+\subsection{Olson's Group-Ring Nilpotence and Congruences}
+
+Let $p$ be prime, $q = p^a$ ($a \ge 1$), and $G = C_q^r = (\Z/q\Z)^r$ with standard basis $e_1,\dots,e_r$. Work in the commutative group algebra $\F_p[G]$, denoting basis elements by $[g]$ ($g \in G$) so that $[g][h] = [g+h]$ and $[0] = 1$. Let $t_i := [e_i] - 1$ ($1 \le i \le r$) and let $J := (t_1,\dots,t_r) \triangleleft \F_p[G]$ be the augmentation ideal.
+
+\begin{theorem}[Olson~\cite{Olson1969}; \texttt{GroupRingOlson.lean}]
+\label{thm:olson}
+For every prime $p$ and integers $a, r \ge 1$:
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+  \item $t_i^q = ([e_i]-1)^{p^a} = [p^a e_i] - 1 = 0$ for each $i$, and consequently
+  \[
+    J^{r(q-1)+1} = 0.
+  \]
+  In particular, for $G = C_p^3$ we have $J^{3p-2} = 0$.
+  \item For every sequence $S = (g_1,\dots,g_\ell)$ over $G$ with $\ell \ge \dav^*(G) = r(q-1)+1$,
+  \begin{equation}
+  \label{eq:olson-cong}
+    \sum_{j=0}^{\ell} (-1)^j N^j(S) \equiv 0 \pmod{p}.
+  \end{equation}
+  Consequently $\dav(C_{p^a}^3) = 3p^a - 2$.
+  \item Summing~\eqref{eq:olson-cong} over all subsequences of length $n - m$ of a sequence $T$ of length $n$ over $G$ (with $0 \le m \le n - \dav^*(G)$) gives
+  \begin{equation}
+  \label{eq:olson-subseq}
+    \sum_{j=0}^{n-m} (-1)^j \binom{n - j}{m} N^j(T) \equiv 0 \pmod{p}.
+  \end{equation}
+  \item Applying~\eqref{eq:olson-cong} to $G' = C_p^3 \oplus C_p = C_p^4$ ($\dav^*(C_p^4) = 4p-3$) via the lifting $g \mapsto (g, 1)$ gives, for every sequence $S$ over $C_p^3$ of length $\ell \ge 4p - 3$,
+  \begin{equation}
+  \label{eq:olson-modp}
+    \sum_{k \ge 0} (-1)^{kp} N^{kp}(S) \equiv 0 \pmod{p}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $\operatorname{char}(\F_p) = p$, $(1 + t_i)^{p^a} = 1 + t_i^{p^a}$, so $t_i^q = [q e_i] - 1 = 0$. Every monomial $t_1^{d_1}\cdots t_r^{d_r}$ of total degree $r(q-1)+1$ has some $d_i \ge q$ by pigeonhole and hence vanishes, giving (i). Because $[g] - 1 \in J$ for every $g \in G$, if $\ell \ge r(q-1)+1$ then $\prod_{i=1}^\ell (1 - [g_i]) \in J^\ell = 0$; extracting the coefficient of $[0]$ yields~\eqref{eq:olson-cong}. If $S$ were zero-sum-free then $N^0(S)=1$ and $N^j(S)=0$ for $j \ge 1$, giving $1 \equiv 0 \pmod p$, a contradiction; together with the basis lower bound $(e_1^{q-1}, e_2^{q-1}, e_3^{q-1})$ of length $3q-3$, this proves $\dav(C_{p^a}^3) = 3p^a - 2$. For (iii), each zero-sum subsequence of $T$ of length $j$ is contained in exactly $\binom{n-j}{n-m-j} = \binom{n-j}{m}$ subsequences of length $n-m$. For (iv), a subsequence of $(g_i,1)$ has sum $(0,0) \in C_p^3 \oplus C_p$ if and only if $\sum_{i \in I} g_i = 0$ and $p \mid |I|$.
+\end{proof}
+
+\subsection{Inductive Method and Freeze--Schmid Proposition~3.1}
+
+\begin{lemma}[Inductive Method; \texttt{FreezeSchmid.lean}]
+\label{lem:inductive}
+For all integers $p, m \ge 1$,
+\[
+\dav(C_{pm}^3) \le \dav_{\dav(C_m^3)}(C_p^3).
+\]
+\end{lemma}
+
+\begin{proof}
+Consider the short exact sequence $0 \to C_m^3 \xrightarrow{\iota} C_{pm}^3 \xrightarrow{\pi} C_p^3 \to 0$, where $\pi$ reduces coordinates modulo $p$ and $\iota(x) = px$. Given a sequence $S$ over $C_{pm}^3$ of length $\dav_{\dav(C_m^3)}(C_p^3)$, its projection $\pi(S)$ contains $k := \dav(C_m^3)$ pairwise disjoint nonempty zero-sum subsequences $I_1,\dots,I_k$. For each $t \in \{1,\dots,k\}$, $\sum_{i \in I_t} S_i \in \ker \pi = \operatorname{im} \iota$, so $\sum_{i \in I_t} S_i = \iota(y_t)$ for some $y_t \in C_m^3$. By definition of $\dav(C_m^3)$, the sequence $(y_1,\dots,y_k)$ contains a nonempty zero-sum subsequence indexed by $J \subseteq \{1,\dots,k\}$. Then $\bigsqcup_{t \in J} I_t$ is a nonempty zero-sum subsequence of $S$.
+\end{proof}
+
+\begin{lemma}[Freeze--Schmid~{\cite[Proposition~3.1]{FreezeSchmid2010}}; \texttt{FreezeSchmid.lean}]
+\label{lem:freeze-schmid}
+For any finite abelian group $G$ and positive integers $k, L \ge 1$ such that $s_{\le L}(G)$ is finite (in particular whenever $L \ge \exp(G)$),
+\[
+\dav_{k+1}(G) \le \max\bigl(\dav_k(G) + L,\ s_{\le L}(G) - 1\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $N := \max(\dav_k(G) + L, s_{\le L}(G) - 1)$ and let $S$ be any sequence of length $N$ over $G$. Form the zero-sum sequence $T := S \cdot (-\sigma(S))$ of length $N + 1 \ge s_{\le L}(G)$, where $\sigma(S)$ is the sum of all terms of $S$. Then $T$ contains a nonempty zero-sum subsequence $A$ of length $1 \le |A| \le L$. Let $B := T \cdot A^{-1}$ be the complementary subsequence; since $\sigma(T) = 0$ and $\sigma(A) = 0$, we have $\sigma(B) = 0$.
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item If $-\sigma(S) \notin A$, then $A$ is a nonempty zero-sum subsequence of $S$, and $S \cdot A^{-1}$ has length $N - |A| \ge N - L \ge \dav_k(G)$, so $S \cdot A^{-1}$ yields $k$ additional disjoint nonempty zero-sum subsequences, giving $k+1$ in all.
+  \item If $-\sigma(S) \in A$, then $B$ is a zero-sum subsequence of $S$ of length $N + 1 - |A| \ge \dav_k(G) + 1$. Remove one element $x$ from $B$ to get $B'$ of length $\ge \dav_k(G)$, which contains $k$ disjoint nonempty zero-sum subsequences $I_1,\dots,I_k$. Since $B$ itself has zero sum and $x \in B \setminus \bigcup_{t=1}^k I_t$, the complement $I_{k+1} := B \setminus \bigcup_{t=1}^k I_t$ is a $(k+1)$-st disjoint nonempty zero-sum subsequence of $S$. \qedhere
+\end{itemize}
+\end{proof}
+
+Iterating Lemma~\ref{lem:freeze-schmid} with $L = p$ immediately gives the linear stabilization rule: if $\dav_{k_0}(C_p^3) \le p k_0 + A$ and $p(k_0 + 1) + A \ge \eta(C_p^3) - 1$, then $\dav_k(C_p^3) \le p k + A$ for all $k \ge k_0$.
+
+%======================================================================
+\section{Generalized Second Davenport Constant and BSP Lemma~2.1}
+\label{sec:double-bsp}
+%======================================================================
+
+\subsection{Self-Contained Proof of \texorpdfstring{$\dav_2(C_p^3) \le (9p-5)/2$}{D_2(C_p^3) <= (9p-5)/2}}
+
+Freeze and Schmid~\cite{FreezeSchmid2010} constructed sequences showing $\dav_2(C_p^3) \ge (9p-5)/2$ for odd primes $p$; for $p = 5$ this matches Zhao's lemma $\dav_2(C_5^3) = 20$ (cf.~\cite{Yiu2026}). We prove the sharp upper bound uniformly for all primes $p \ge 5$ in a few lines using Olson's subsequence congruence~\eqref{eq:olson-subseq} and negative-binomial Chu--Vandermonde elimination.
+
+\begin{theorem}[Generalized $\dav_2(C_p^3)$; \texttt{DoubleDavenport.lean}]
+\label{thm:D2}
+For every prime $p \ge 5$,
+\[
+\dav_2(C_p^3) \le \frac{9p - 5}{2}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $S$ be a sequence of length $(9p-5)/2$ over $C_p^3$, and append $-\sigma(S)$ to obtain a zero-sum sequence $T$ of length $n := (9p-3)/2$. Put
+\[
+k := \frac{3p+1}{2}, \qquad d := n - 2k + 2 = \frac{3p-1}{2}.
+\]
+Note that $d \le n - \dav(C_p^3) = (3p+1)/2$. Suppose for contradiction that $T$ has no nonempty zero-sum subsequence of length $\le k - 1 = (3p-1)/2$. By complementing inside the zero-sum sequence $T$, $T$ also has no zero-sum subsequence of length in $[n - k + 1, n - 1]$, while $N^0(T) = N^n(T) = 1$. Therefore~\eqref{eq:olson-subseq} for every $0 \le r \le d$ reduces to
+\[
+\binom{n}{r} + (-1)^n \delta_{r,0} + \sum_{j=k}^{n-k} (-1)^j \binom{n - j}{r} N^j(T) \equiv 0 \pmod{p}.
+\]
+Multiply the $r$-th congruence by the integer $\binom{-k}{d-r} = (-1)^{d-r}\binom{k+d-r-1}{d-r} \in \Z$ and sum over $0 \le r \le d$. By the Chu--Vandermonde identity $\sum_{r=0}^d \binom{-k}{d-r}\binom{x}{r} = \binom{x - k}{d}$ for all $x \in \Z$:
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item For every $j \in [k, n - k]$, the integer $x - k = n - j - k$ satisfies $0 \le n - j - k \le n - 2k = d - 2 < d$, so $\binom{n - j - k}{d} = 0$ identically! Every intermediate $N^j(T)$ cancels completely.
+  \item The surviving terms yield
+  \[
+    \binom{n - k}{d} + (-1)^n \binom{-k}{d} \equiv 0 \pmod{p}.
+  \]
+\end{itemize}
+Writing $m := (p-1)/2 \ge 2$, we have $n - k = 3p - 2$, $d = p + m$, and $k + d - 1 = 3p - 1$. Moreover $n + d = 6p - 2$ is even, so $(-1)^n \binom{-k}{d} = (-1)^{n+d}\binom{k+d-1}{d} = \binom{3p-1}{p+m}$. Applying Lucas's theorem modulo $p$ (valid since $0 \le m < p - 2 < p - 1$ for all $p \ge 5$):
+\begin{align*}
+\binom{3p-2}{p+m} &\equiv \binom{2}{1}\binom{p-2}{m} = 2\binom{p-2}{m} \pmod{p}, \\
+\binom{3p-1}{p+m} &\equiv \binom{2}{1}\binom{p-1}{m} = 2\binom{p-1}{m} \pmod{p}.
+\end{align*}
+Since $\binom{p-1}{j} \equiv (-1)^j \pmod p$ for $0 \le j \le p - 1$ and $\binom{p-2}{m} = \binom{p-1}{m} - \binom{p-2}{m-1}$ yields by induction $\binom{p-2}{m} \equiv (-1)^m (m + 1) \equiv (-1)^m \cdot \frac{p+1}{2} \equiv \frac{1}{2}(-1)^m \pmod p$, we obtain
+\[
+\binom{n-k}{d} + (-1)^n\binom{-k}{d} \equiv 2 \cdot \frac{1}{2}(-1)^m + 2(-1)^m = 3(-1)^m \not\equiv 0 \pmod{p}
+\]
+for every prime $p \ge 5$, a contradiction!
+
+Thus $T$ contains a nonempty zero-sum subsequence $U$ of length $|U| \le (3p-1)/2$. Its complement $C := T \cdot U^{-1}$ is a zero-sum subsequence of length $|C| \ge (9p-3)/2 - (3p-1)/2 = 3p - 1 = \dav(C_p^3) + 1$. Deleting one element from $C$ and applying $\dav(C_p^3) = 3p - 2$ extracts a nonempty zero-sum subsequence $V \subsetneq C$; then $W := C \cdot V^{-1}$ is also nonempty with zero sum, partitioning $T = U \cdot V \cdot W$. At most one of $U, V, W$ contains $-\sigma(S)$, leaving two disjoint nonempty zero-sum subsequences of $S$.
+\end{proof}
+
+\subsection{Bhowmik--Schlage-Puchta Lemma~2.1 and Correction of Lemma~2.3}
+
+\begin{theorem}[Bhowmik--Schlage-Puchta~{\cite[Lemma~2.1]{BSP2012}}; \texttt{DoubleDavenport.lean}]
+\label{thm:bsp}
+For every odd prime $p \ge 3$,
+\[
+s_{\le (3p-1)/2}(C_p^3) \le 6p - 3.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $S$ be a sequence of length $6p - 3$ over $C_p^3$, and suppose $S$ has no nonempty zero-sum subsequence of length $\le (3p-1)/2$. In particular $N^p(S) = 0$. We also have $N^{3p}(S) = 0$: if $Z$ were a zero-sum subsequence of length $3p$, deleting one term gives length $3p - 1 > \dav(C_p^3)$, so $Z = Y \cdot (Z \cdot Y^{-1})$ splits into two nonempty zero-sum subsequences, the shorter of which has length $\le \lfloor 3p/2 \rfloor = (3p-1)/2$, contradiction. Similarly $N^{5p}(S) = 0$: if $W$ were a $5p$-term zero-sum subsequence of $S$, pick any $(4p-3)$-term subsequence $W' \subset W$. By~\eqref{eq:olson-modp}, $W'$ contains a nonempty zero-sum subsequence $U$ of length divisible by $p$, so $|U| \in \{p, 2p, 3p\}$. Since $N^p(S) = N^{3p}(S) = 0$, necessarily $|U| = 2p$; but then its complement $W \cdot U^{-1}$ is a $3p$-term zero-sum subsequence of $S$, contradicting $N^{3p}(S) = 0$.
+
+Now apply~\eqref{eq:olson-modp} summed over all subsequences of $S$ of lengths $6p-3$, $5p-3$, and $4p-3$ (equivalently removing $m = 0, p, 2p$ elements). Using Lucas's theorem modulo $p$ and $N^p(S) = N^{3p}(S) = N^{5p}(S) = 0$:
+\begin{align*}
+m = 0:\quad & \binom{6p-3}{0} + \binom{4p-3}{0} N^{2p}(S) + \binom{2p-3}{0} N^{4p}(S) \equiv 1 + N^{2p}(S) + N^{4p}(S) \equiv 0, \\
+m = p:\quad & \binom{6p-3}{p} + \binom{4p-3}{p} N^{2p}(S) + \binom{2p-3}{p} N^{4p}(S) \equiv 5 + 3N^{2p}(S) + N^{4p}(S) \equiv 0, \\
+m = 2p:\quad & \binom{6p-3}{2p} + \binom{4p-3}{2p} N^{2p}(S) \equiv 10 + 3N^{2p}(S) \equiv 0 \pmod{p}.
+\end{align*}
+(For $p = 3$, the third equation alone has $\binom{15}{6} \equiv \binom{5}{2} = 10 \equiv 1$ and $\binom{9}{6} \equiv \binom{3}{2} = 3 \equiv 0 \pmod 3$, giving $1 \equiv 0 \pmod 3$ immediately.) For $p \ge 5$, eliminating $N^{4p}(S)$ between the first two equations gives $4 + 2N^{2p}(S) \equiv 0 \pmod p$, hence $N^{2p}(S) \equiv -2 \pmod p$; substituting into the third gives $10 - 6 = 4 \equiv 0 \pmod p$, impossible for any odd prime $p$.
+\end{proof}
+
+\begin{remark}[Correction of a Minor Typographical Slip in~\cite{BSP2017}]
+\label{rem:bsp-typo}
+In the proof of Theorem~\ref{thm:bsp}, splitting a $3p$-term zero-sum subsequence $Z$ into two nonempty zero-sum subsequences $Y$ and $Z \cdot Y^{-1}$ guarantees $\min(|Y|, |Z \cdot Y^{-1}|) \le \lfloor 3p/2 \rfloor = (3p-1)/2$. Lemma~2.3 of Bhowmik and Schlage-Puchta~\cite{BSP2017} contains a minor typographical slip printing $\frac{3(p-1)}{2}$ in place of $\frac{3p-1}{2}$ (for example, at $p = 7$ splitting a $21$-term zero-sum gives a part of length $\le 10$, not $\le 9$). Grinsztajn's conditional formalization~\cite{Grinsztajn2026} imported the $\frac{3(p-1)}{2}$ step size as an unproved axiom (\texttt{Dk\_small\_large}). Both our paper and our Lean~4 formalization prove and use the rigorous bound $\frac{3p-1}{2}$ throughout, with zero external axioms.
+\end{remark}
+
+%======================================================================
+\section{Sharpened Han--Zhang Bound and \texorpdfstring{$J^2$}{J^2}-Factor Interpolation}
+\label{sec:j2-interp}
+%======================================================================
+
+We work in the commutative group algebra $R = \F_p[C_p^r]$ with augmentation ideal $J = (t_1,\dots,t_r)$, where $t_i = [e_i] - 1$ and $J^{r(p-1)+1} = 0$ by Theorem~\ref{thm:olson}(i). For $a = (a_1,\dots,a_r) \in \F_p^r$ (identifying each $a_i \in \{0,\dots,p-1\}$), the binomial expansion in $R$ reads
+\begin{equation}
+\label{eq:binom-expand}
+[a] = \prod_{i=1}^r (1 + t_i)^{a_i} = \sum_{0 \le d_i \le p-1} \left(\prod_{i=1}^r \binom{a_i}{d_i}\right) t_1^{d_1}\cdots t_r^{d_r}.
+\end{equation}
+For $d \ge 0$, let $\Phi_d(a) \in \F_p^{\binom{r+d}{d}}$ be the vector of all coefficients $\prod_{i=1}^r \binom{a_i}{d_i}$ with $\sum_{i=1}^r d_i \le d$ (note $\Phi_0(a) = (1) \neq 0$). By~\eqref{eq:binom-expand}, a linear combination $\sum_{j \in B} c_j [a_j] \in R$ satisfies $\sum_{j \in B} c_j [a_j] - [a_*] \in J^{d+1}$ if and only if $\sum_{j \in B} c_j \Phi_d(a_j) = \Phi_d(a_*)$.
+
+\begin{lemma}[Greedy Linear-Basis Peeling; \texttt{HanZhang.lean}]
+\label{lem:peel}
+Let $K$ be a field, $U$ a finite nonempty set, and $\varphi \colon U \to K^m$ a map with $\varphi(u) \neq 0$ for all $u \in U$. Then there exists $B \subseteq U$ with $1 \le |B| \le m$ such that $\varphi(u) \in \operatorname{span}_K\{\varphi(x) : x \in B\}$ for every $u \in U$.
+\end{lemma}
+
+\begin{proof}
+Pick a subset $B \subseteq U$ of maximum cardinality such that $\{\varphi(x) : x \in B\}$ is linearly independent over $K$. Since $\varphi(u) \neq 0$ for $u \in U$, $1 \le |B| \le \dim_K(K^m) = m$, and maximality forces every $\varphi(u)$ into $\operatorname{span}_K\{\varphi(x) : x \in B\}$.
+\end{proof}
+
+\begin{lemma}[Elementary Symmetric Ideal Identity; \texttt{HanZhang.lean}]
+\label{lem:elem-symm}
+Let $p$ be prime, $a_* \in C_p^r$, and $F_0, F_1, \dots, F_{2p-2} \in \F_p[C_p^r]$ satisfy $F_{2p-2} = [a_*]$ and $F_j - [a_*] \in J^{\delta_j}$ for $0 \le j \le 2p-3$. Let
+\[
+e_p(F_0,\dots,F_{2p-2}) := \sum_{\substack{I \subseteq \{0,\dots,2p-2\} \\ |I| = p}} \prod_{j \in I} F_j,
+\qquad
+D := \min_{\substack{C \subseteq \{0,\dots,2p-3\} \\ |C| = p}} \sum_{j \in C} \delta_j.
+\]
+Then $e_p(F_0,\dots,F_{2p-2}) - 1 \in J^D$.
+\end{lemma}
+
+\begin{proof}
+Write $F_j = [a_*] + \eta_j$ with $\eta_j \in J^{\delta_j}$ and $\eta_{2p-2} = 0$. Expanding $e_p(F)$ in powers of $[a_*]$ and $\eta_j$ gives
+\[
+e_p(F_0,\dots,F_{2p-2}) = \sum_{k=0}^p \binom{2p-1-k}{p-k} [a_*]^{p-k} e_k(\eta_0,\dots,\eta_{2p-2}).
+\]
+In $\F_p$, Lucas's theorem gives $\binom{2p-1}{p} \equiv 1 \pmod p$ (for $k = 0$) and $\binom{2p-1-k}{p-k} = \binom{p + (p-1-k)}{p-k} \equiv \binom{1}{0}\binom{p-1-k}{p-k} = 0 \pmod p$ for every $1 \le k \le p - 1$. Since $[a_*]^p = [p a_*] = 1$, only $k = 0$ and $k = p$ survive:
+\[
+e_p(F_0,\dots,F_{2p-2}) = 1 + e_p(\eta_0,\dots,\eta_{2p-2}).
+\]
+Every $p$-subset $C \subseteq \{0,\dots,2p-2\}$ containing $2p-2$ contributes $0$ (as $\eta_{2p-2} = 0$), while every $p$-subset $C \subseteq \{0,\dots,2p-3\}$ contributes $\prod_{j \in C} \eta_j \in J^{\sum_{j \in C} \delta_j} \subseteq J^D$.
+\end{proof}
+
+\begin{lemma}[Rank-2 Bound for the Hyperplane Fallback; \texttt{HanZhang.lean}]
+\label{lem:rank2}
+For every prime $p \ge 2$, $\sconst(C_p^2) \le 6p - 5$.
+\end{lemma}
+
+\begin{proof}
+In $\F_p[C_p^2]$, $J^{2p-1} = 0$ and $\Phi_1(a) = (1, a_1, a_2) \in \F_p^3$ has dimension $3$. Given a sequence $S$ of length $6p - 5$, greedily peel $2p - 2$ disjoint blocks $B_0,\dots,B_{2p-3}$ of size $\le 3$ via Lemma~\ref{lem:peel} applied to $\Phi_1$ (consuming at most $3(2p-2) = 6p - 6$ elements). At least one element $a_*$ remains; put $B_{2p-2} = \{a_*\}$. For each $j \le 2p-3$, choose weights $c_{j,x}$ so $F_j := \sum_{x \in B_j} c_{j,x} [x]$ satisfies $F_j - [a_*] \in J^2$, and set $F_{2p-2} := [a_*]$. By Lemma~\ref{lem:elem-symm}, $D = 2p \ge 2p - 1$, so $e_p(F_0,\dots,F_{2p-2}) = 1$. Since $[0]$-coefficient is $1 \neq 0$, some $p$-subset $I$ has a nonzero product term $\prod_{j \in I} [x_j] = [0]$ with $x_j \in B_j$, yielding a $p$-term zero-sum subsequence of $S$.
+\end{proof}
+
+\begin{theorem}[Sharpened Han--Zhang Bound for Rank 3; \texttt{HanZhang.lean}]
+\label{thm:hz-sharp}
+For every prime $p \ge 3$,
+\[
+\sconst(C_p^3) \le 20p - 31 \qquad \text{and} \qquad \eta(C_p^3) \le 19p - 30.
+\]
+\end{theorem}
+
+\begin{proof}
+For $r = 3$, $\Phi_2(a)$ has $\binom{3+2}{2} = 10$ coordinates, $\Phi_1(a)$ has $\binom{3+1}{1} = 4$ coordinates, and $J^{3p-2} = 0$. Given $|S| = 20p - 31$, greedily peel $2p - 4$ disjoint blocks $B_0,\dots,B_{2p-5}$ for $\Phi_2$ (size $\le 10$ each; $\le 20p - 40$ terms), leaving $\ge 9$ terms; then peel $2$ disjoint blocks $B_{2p-4}, B_{2p-3}$ for $\Phi_1$ (size $\le 4$ each; $\le 8$ terms), leaving $\ge 1$ term $a_*$ ($B_{2p-2} = \{a_*\}$). Forming $F_j = \sum_{x \in B_j} c_{j,x}[x]$ matching $a_*$ yields $\delta_j = 3$ for $0 \le j \le 2p-5$ and $\delta_j = 2$ for $j \in \{2p-4, 2p-3\}$. Every $p$-subset $C \subseteq \{0,\dots,2p-3\}$ includes at most $2$ blocks of degree $2$ and at least $p - 2$ blocks of degree $3$, so $\sum_{j \in C} \delta_j \ge 2\cdot 2 + 3(p-2) = 3p - 2$. By Lemma~\ref{lem:elem-symm}, $e_p(F_0,\dots,F_{2p-2}) = 1$, forcing a $p$-term zero-sum subsequence. Finally~\eqref{eq:zero-pad} gives $\eta(C_p^3) \le (20p - 31) - (p - 1) = 19p - 30$.
+\end{proof}
+
+We now establish our key polynomial-ring interpolation theorem, which trades a linear increase $r$ in the allowed zero-sum length for a steep $-8r$ drop in sequence length.
+
+\begin{theorem}[$J^2$-Factor Polynomial-Ring Interpolation; \texttt{HanZhang.lean}]
+\label{thm:j2-interp}
+For every prime $p \ge 3$ and every integer $0 \le r \le (p-3)/2$,
+\[
+s_{\le p+r}(C_p^3) \le 19p - 30 - 8r.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $S$ be a sequence of length $N := 19p - 30 - 8r$ over $C_p^3$, and suppose for contradiction that $S$ contains no nonempty zero-sum subsequence of length $\le p + r$.
+
+\medskip\noindent\textbf{Step 1 (Extract $r$ disjoint $J^2$-blocks around $0$, or fall back to an affine hyperplane).}
+We attempt to greedily extract $r$ pairwise disjoint subsets $C_1,\dots,C_r$ of indices of $S$, each of size $1 \le |C_i| \le 4$, such that $\Phi_1(0) = (1,0,0,0) \in \operatorname{span}_{\F_p}\{\Phi_1(S_x) : x \in C_i\}$.
+
+Suppose that at some step $i \le r$, after removing $C_1,\dots,C_{i-1}$ (at most $4(i-1) \le 4(r-1)$ terms), the remaining subsequence $S_{\mathrm{rem}}$ fails to span $\Phi_1(0)$. Then by basic linear algebra over $\F_p^4$, there exists a linear functional $\psi(z_0, z_1, z_2, z_3) = c_0 z_0 + c_1 z_1 + c_2 z_2 + c_3 z_3$ vanishing on all $\Phi_1(S_x)$ ($x \in S_{\mathrm{rem}}$) with $\psi(1,0,0,0) = c_0 \neq 0$. Scaling so $c_0 = -1$ yields a nonzero linear functional $\phi \colon \F_p^3 \to \F_p$ such that $\phi(S_x) = 1$ for every $x \in S_{\mathrm{rem}}$, i.e., $S_{\mathrm{rem}}$ lies in the affine hyperplane $H = \{v \in \F_p^3 : \phi(v) = 1\} \cong \F_p^2$. Any $p$-term zero-sum in $\F_p^2$ automatically has $\phi$-sum $p \cdot 1 = 0 \in \F_p$ and is therefore a $p$-term zero-sum in $C_p^3$ (of length $p \le p + r$), impossible. By Lemma~\ref{lem:rank2}, $|S_{\mathrm{rem}}| \le \sconst(C_p^2) - 1 \le 6p - 6$, hence
+\[
+N = |S| \le 4(r-1) + 6p - 6 = 6p - 10 + 4r.
+\]
+However, $r \le (p-3)/2$ implies $12r \le 6p - 18 < 13p - 20$ for every $p \ge 3$, so $6p - 10 + 4r < 19p - 30 - 8r = N$, a contradiction!
+
+Thus all $r$ disjoint blocks $C_1,\dots,C_r$ exist, each with $|C_i| \le 4$. For each $i \in \{1,\dots,r\}$, pick coefficients $\mu_{i,x} \in \F_p$ with $\sum_{x \in C_i} \mu_{i,x} \Phi_1(S_x) = \Phi_1(0)$, and set $G_i := \sum_{x \in C_i} \mu_{i,x}[S_x] \in \F_p[C_p^3]$. By~\eqref{eq:binom-expand}, $1 - G_i \in J^2$.
+
+\medskip\noindent\textbf{Step 2 (Demoted Han--Zhang peeling on the remainder).}
+Let $S' := S \setminus (C_1 \sqcup \cdots \sqcup C_r)$, so $|S'| \ge N - 4r = 19p - 30 - 12r$. Pad $S'$ with $p - 1$ copies of $0$ to form $W' := 0^{p-1} \cdot S'$ of length
+\[
+|W'| \ge 20p - 31 - 12r.
+\]
+Since $r \le (p-3)/2$, we have $2r + 2 \le p - 1$ and $2p - 4 - 2r \ge p - 1 \ge 2$. Greedily apply Lemma~\ref{lem:peel} to $W'$ to extract:
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item $2p - 4 - 2r$ disjoint blocks for $\Phi_2$ (size $\le 10$ each; $\le 20p - 40 - 20r$ terms),
+  \item $2r + 2$ disjoint blocks for $\Phi_1$ (size $\le 4$ each; $\le 8r + 8$ terms),
+  \item $1$ singleton block $B_{2p-2} = \{a_*\}$ from the remaining $\ge (20p - 31 - 12r) - (20p - 32 - 12r) = 1$ terms.
+\end{itemize}
+Forming $F_j = \sum_{x \in B_j} c_{j,x}[W'_x]$ matching $a_*$ yields $2p - 4 - 2r$ blocks with $\delta_j = 3$, $2r + 2$ blocks with $\delta_j = 2$, and $F_{2p-2} = [a_*]$. Every $p$-subset $C \subseteq \{0,\dots,2p-3\}$ contains at most $2r + 2$ blocks of degree $2$ (since $2r + 2 \le p - 1 < p$), so
+\[
+\sum_{j \in C} \delta_j \ge 2(2r+2) + 3\bigl(p - (2r+2)\bigr) = 3p - 2r - 2.
+\]
+Setting $P := e_p(F_0,\dots,F_{2p-2})$, Lemma~\ref{lem:elem-symm} gives $P - 1 \in J^{3p-2r-2}$.
+
+\medskip\noindent\textbf{Step 3 (Ideal multiplication and $[0]$-coefficient extraction).}
+Because $1 - G_i \in J^2$ for each $i = 1,\dots,r$, we have $\prod_{i=1}^r (1 - G_i) \in J^{2r}$, and hence
+\[
+(P - 1)\prod_{i=1}^r (1 - G_i) \in J^{3p - 2r - 2} \cdot J^{2r} = J^{3p - 2} = 0,
+\]
+that is,
+\[
+P \cdot \prod_{i=1}^r (1 - G_i) = \prod_{i=1}^r (1 - G_i) \qquad \text{in } \F_p[C_p^3].
+\]
+Now compare the coefficient of $[0]$ on both sides:
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item \emph{Right-hand side:} Expanding $\prod_{i=1}^r (1 - G_i) = 1 + \sum_{\varnothing \neq I \subseteq \{1,\dots,r\}} (-1)^{|I|} \prod_{i \in I} G_i$, every monomial arising from $I \neq \varnothing$ picks one element from each disjoint block $C_i$ ($i \in I$), giving a nonempty subsequence of $S$ of length $|I| \in [1, r] \subset [1, p+r]$. None can sum to $0$, so the $[0]$-coefficient of the right-hand side equals $1$.
+  \item \emph{Left-hand side:} Expanding $P \cdot \prod_{i=1}^r (1 - G_i)$, every monomial picks $p$ distinct indices from $W' = 0^{p-1} \cdot S'$ (at least $1$ and at most $p$ from $S'$, since there are only $p - 1$ padding zeros) together with between $0$ and $r$ indices from $C_1 \sqcup \cdots \sqcup C_r$ (disjoint from $S'$). Each resulting subsequence of $S$ is nonempty and has length in $[1, p+r]$, so none can sum to $0$. Hence the $[0]$-coefficient of the left-hand side is $0$, contradicting $1 \neq 0$ in $\F_p$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Binomial-Basis Simplification in Lean]
+\label{rem:binom-lean}
+Whereas~\cite{HanZhang2026} passes through the quotient polynomial ring $\F_p[T_1,T_2,T_3]/(T_1^p, T_2^p, T_3^p)$ and uses quadratic monomials $\frac{1}{2}a_i(a_i-1)$, working directly with the integer binomial coefficients $\binom{a_i}{d_i}$ inside Mathlib's \texttt{AddMonoidAlgebra (ZMod p) (Fin 3 $\to$ ZMod p)} eliminates quotient-ring transport and division by $2$ completely (even working uniformly down to $p = 2$ for Lemma~\ref{lem:rank2}).
+\end{remark}
+
+%======================================================================
+\section{Universal Closed-Form \texorpdfstring{$\dav_k(C_p^3)$}{D_k(C_p^3)} and Small-Prime Local Bounds}
+\label{sec:local-bounds}
+%======================================================================
+
+\begin{theorem}[Universal 3-Step Multi-Zero-Sum Bound; \texttt{SmallPrimes.lean}]
+\label{thm:universal-Dk}
+For every prime $p \ge 7$ and every integer $k \ge 12$,
+\[
+\dav_k(C_p^3) \le p k + \left\lfloor \frac{355p - 507}{54} \right\rfloor \le p k + \frac{355}{54}(p - 1).
+\]
+\end{theorem}
+
+\begin{proof}
+Starting from $\dav_2(C_p^3) \le (9p-5)/2$ (Theorem~\ref{thm:D2}), apply Lemma~\ref{lem:freeze-schmid} seven times with $L = (3p-1)/2$ and $s_{\le (3p-1)/2}(C_p^3) - 1 \le 6p - 4$ (Theorem~\ref{thm:bsp}). Since $(9p-5)/2 + (3p-1)/2 = 6p - 3 > 6p - 4$, the first branch of the $\max$ governs every step, yielding
+\[
+\dav_9(C_p^3) \le \frac{9p - 5}{2} + 7 \cdot \frac{3p - 1}{2} = 15p - 6.
+\]
+Now define the three explicit integer parameters
+\[
+r_2 := \left\lfloor \frac{p - 6}{3} \right\rfloor, \qquad
+r_3 := \left\lfloor \frac{5p - 27}{27} \right\rfloor, \qquad
+r_4 := \left\lfloor \frac{p - 7}{18} \right\rfloor.
+\]
+For every prime $p \ge 7$, one checks immediately that $0 \le r_4 \le r_3 \le r_2 \le (p-3)/2$, so Theorem~\ref{thm:j2-interp} applies to each $r_i$, giving $s_{\le p + r_i}(C_p^3) - 1 \le 19p - 31 - 8r_i$. Applying Lemma~\ref{lem:freeze-schmid} three times:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item Since $(p-8)/3 \le r_2 \le (p-6)/3$,
+  \begin{align*}
+    \dav_9 + p + r_2 &\le 16p - 6 + \frac{p - 6}{3} = \frac{49p - 24}{3}, \\
+    19p - 31 - 8r_2 &\le 19p - 31 - \frac{8(p-8)}{3} = \frac{49p - 29}{3} < \frac{49p - 24}{3},
+  \end{align*}
+  so $\dav_{10}(C_p^3) \le (49p - 24)/3$.
+  \item Since $(5p-53)/27 \le r_3 \le (5p-27)/27$,
+  \begin{align*}
+    \dav_{10} + p + r_3 &\le \frac{49p - 24}{3} + p + \frac{5p - 27}{27} = \frac{473p - 243}{27}, \\
+    19p - 31 - 8r_3 &\le 19p - 31 - \frac{8(5p-53)}{27} = \frac{473p - 413}{27} < \frac{473p - 243}{27},
+  \end{align*}
+  so $\dav_{11}(C_p^3) \le (473p - 243)/27$.
+  \item Since $(p-24)/18 \le r_4 \le (p-7)/18$,
+  \begin{align*}
+    \dav_{11} + p + r_4 &\le \frac{473p - 243}{27} + p + \frac{p - 7}{18} = \frac{1003p - 507}{54}, \\
+    19p - 31 - 8r_4 &\le 19p - 31 - \frac{8(p-24)}{18} = \frac{1002p - 1098}{54} < \frac{1003p - 507}{54},
+  \end{align*}
+  so $\dav_{12}(C_p^3) \le \lfloor(1003p - 507)/54\rfloor = 12p + \lfloor(355p - 507)/54\rfloor$.
+\end{enumerate}
+Finally, for $L = p$, Theorem~\ref{thm:hz-sharp} gives $\eta(C_p^3) - 1 \le 19p - 31 = (1026p - 1674)/54$. Because $\lfloor(1003p - 507)/54\rfloor + p \ge (1003p - 560)/54 + p = (1057p - 560)/54 \ge (1026p - 1674)/54$ for all $p \ge 1$, Lemma~\ref{lem:freeze-schmid} with $L = p$ stabilizes at $k = 12$, giving $\dav_k(C_p^3) \le pk + \lfloor(355p - 507)/54\rfloor$ for all $k \ge 12$. Since $-507 < -355$, $(355p - 507)/54 \le \frac{355}{54}(p - 1)$.
+\end{proof}
+
+\begin{proposition}[Small-Prime Local Bounds; \texttt{SmallPrimes.lean}]
+\label{prop:small-primes}
+The local bounds $\dav_k(C_p^3) \le p k + A(p)$ ($k \ge k_{\min}(p)$) listed in Table~\ref{tab:local-bounds} hold unconditionally (except for the conditional row $p = 5$ with $\eta(C_5^3) \le 33$).
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Exact local bounds $\dav_k(C_p^3) \le pk + A(p)$ ($k \ge k_{\min}(p)$) proved in \texttt{SmallPrimes.lean}.}
+\label{tab:local-bounds}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccl>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+Prime $p$ & $A(p)$ & $k_{\min}$ & $A(p)/(p-1)$ & Proof Steps from $\dav_1$ or $\dav_2$ \\
+\midrule
+$p = 2$ & $3$ & $2$ & $3.0000$ & $\dav_1=4,\ s_{\le 3}\le 5 \Rightarrow \dav_2\le 7;\ \eta\le 8$ \\
+$p = 3$ & $6$ & $3$ & $3.0000$ & $\dav_1=7,\ s_{\le 4}\le 10 \Rightarrow \dav_2\le 11,\ \dav_3\le 15;\ \eta\le 17$ \\
+$p = 5$ (if $\eta_5 \le 33$) & $12$ & $4$ & $3.0000$ & $\dav_2\le 20 \xrightarrow{L=7}\dav_3\le 27 \xrightarrow{\eta_5\le 33} \dav_4\le 32$ \\
+$p = 5$ (Thm.~\ref{thm:eta5-53}) & $18$ & $6$ & $4.5000$ & $\dav_2\le 20 \xrightarrow{4\times(L=7)} \dav_6\le 48 \xrightarrow{\eta_5\le 53} \dav_7\le 53$ \\
+$p = 5$ (pure alg.) & $21$ & $8$ & $5.2500$ & $\dav_2\le 20 \xrightarrow{5\times(L=7)} \dav_7\le 55 \xrightarrow{r=1} \dav_8\le 61 \xrightarrow{r=0} \dav_9\le 66$ \\
+$p = 7$ & $33$ & $9$ & $5.5000$ & $\dav_2\le 29 \xrightarrow{5\times(L=10)} \dav_7\le 79 \xrightarrow{r=2} \dav_8\le 88 \xrightarrow{r=1} \dav_9\le 96 \xrightarrow{r=0} \dav_{10}\le 103$ \\
+$p = 11$ & $60$ & $10$ & $6.0000$ & $\dav_2\le 47 \xrightarrow{6\times(L=16)} \dav_8\le 143 \xrightarrow{r=3} \dav_9\le 157 \xrightarrow{r=1} \dav_{10}\le 170 \xrightarrow{r=0} \dav_{11}\le 181$ \\
+$p = 13$ & $73$ & $11$ & $6.0833$ & $\dav_2\le 56 \xrightarrow{6\times(L=19)} \dav_8\le 170 \xrightarrow{r=4} \dav_9\le 187 \xrightarrow{r=2} \dav_{10}\le 202 \xrightarrow{r=0} \dav_{11}\le 216$ \\
+All $p \ge 7$ & $\lfloor\frac{355p-507}{54}\rfloor$ & $12$ & $\le \frac{355}{54} \approx 6.5741$ & Theorem~\ref{thm:universal-Dk} ($r_2, r_3, r_4$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Proposition~\ref{prop:small-primes}]
+For $p = 2$: among $5$ nonzero distinct vectors $v_0,\dots,v_4 \in \F_2^3 \setminus \{0\}$, the two $4$-element subsets $\{v_1,v_2,v_3,v_4\}$ and $\{v_0+v_1,\dots,v_0+v_4\}$ of the $6$-element set $\F_2^3 \setminus \{0, v_0\}$ intersect, giving a $3$-term zero-sum; hence $s_{\le 3}(C_2^3) \le 5$. Similarly $\eta(C_2^3) \le 8$ by pigeonhole on $7$ nonzero elements, yielding $\dav_2 \le 7$ and $\dav_k \le 2k + 3$ ($k \ge 2$).
+
+For $p = 3$: we verify $s_{\le 4}(C_3^3) \le 10$ via Shiwen Zhang's short Olson argument~\cite[Theorem~1.6]{Zhang2023}. Suppose $|S| = 10$ over $C_3^3$ has no nonempty zero-sum of length $\le 4$. Then $N^j(S) = 0$ for $j \in \{1,2,3,4\}$. Moreover $N^j(S) = 0$ for $j \in \{8, 9\}$: any zero-sum of length $j \ge 8 > \dav(C_3^3) = 7$ splits into two nonempty zero-sums, the shorter having length $\le \lfloor 9/2 \rfloor = 4$. Applying~\eqref{eq:olson-subseq} with $n = 10$ and $m = 0, 1, 2, 3$ (since $10 - m \ge 7 = \dav(C_3^3)$) and weighting the $m$-th congruence by $\binom{-5}{3-m} \in \Z$ (Chu--Vandermonde on $x = 10 - j$, with $0 \le 5 - j \le 2 < 3$ for $j \in \{5,6,7\}$) eliminates $N^5, N^6, N^7$ completely, leaving $\binom{5}{3} + (-1)^{10}\binom{-5}{3} N^{10}(S) = 10 - 35 N^{10}(S) \equiv 1 + N^{10}(S) \equiv 0 \pmod 3$, which forces $N^{10}(S) \equiv 2 \pmod 3$, contradicting $N^{10}(S) \in \{0, 1\}$. Next, $\eta(C_3^3) \le 17$: any sequence of length $17$ with no zero-sum of length $\le 3$ omits $0$, avoids every pair $(x, -x)$, and uses each element at most twice, so its support $A \subset \F_3^3 \setminus \{0\}$ has size $|A| \ge 9$, picks at most one nonzero point on each of the $13$ lines through $0$, and contains no three coplanar vectors summing to $0$. Partitioning $\F_3^3 \setminus \{0\}$ across three affine planes (formalized directly in \texttt{SmallPrimes.lean}) shows $|A| \le 8$, a contradiction. Iterating Lemma~\ref{lem:freeze-schmid} yields $\dav_2 \le 11$, $\dav_3 \le 15$, and $\dav_k \le 3k + 6$ for $k \ge 3$.
+
+For $p \in \{5, 7, 11, 13\}$, every entry in Table~\ref{tab:local-bounds} follows immediately by plugging Theorem~\ref{thm:D2}, Theorem~\ref{thm:bsp}, Theorem~\ref{thm:j2-interp}, Theorem~\ref{thm:hz-sharp}, and (for the $\eta_5 \le 53$ row) Theorem~\ref{thm:eta5-53} into Lemma~\ref{lem:freeze-schmid}. For example, at $p = 7$: $\dav_7 \le 29 + 5\cdot 10 = 79$, then $r = 2$ ($s_{\le 9} \le 87$) gives $\dav_8 \le \max(79+9, 86) = 88$; $r = 1$ ($s_{\le 8} \le 95$) gives $\dav_9 \le \max(88+8, 94) = 96$; and $r = 0$ ($\eta \le 103$) gives $\dav_{10} \le \max(96+7, 102) = 103$, stabilizing at $A(7) = 33$ for $k \ge 9$.
+\end{proof}
+
+%======================================================================
+\section{Self-Contained Proof of \texorpdfstring{$\eta(C_5^3) \le 53$}{eta(C_5^3) <= 53}}
+\label{sec:eta5}
+%======================================================================
+
+While $\eta(C_5^3) = 33$ is known in the literature via an extensive computer-assisted classification~\cite{GHST2007}, to obtain a completely self-contained, zero-external-axiom proof of $C_{53} \le 56/17$ inside Lean's kernel, we establish $\eta(C_5^3) \le 53$ from first principles. For $m \in \{1,2,3,4\}$, let $f(5, m)$ denote the maximum length of a sequence $S$ over $\F_5^2 \setminus \{0\}$ that has no nonempty zero-sum subsequence of length $\le 5$ (call such a sequence \emph{short-zero-free}) and places at most $m$ terms on each of the $6$ one-dimensional subspaces (lines through $0$) of $\F_5^2$.
+
+\begin{lemma}[$\eta(C_5^2) \le 13$; \texttt{EtaFive.lean}]
+\label{lem:eta5-sq}
+Every sequence of length $13$ over $C_5^2$ has a nonempty zero-sum subsequence of length $\le 5$, i.e., $\eta(C_5^2) \le 13$.
+\end{lemma}
+
+\begin{proof}
+Lift $g \in C_5^2$ to $(g, 1) \in C_5^3$. Since $\dav(C_5^3) = 13$ (Theorem~\ref{thm:olson}(ii)), any $13$-term sequence yields a nonempty zero-sum subsequence $T$ of length divisible by $5$, hence $|T| \in \{5, 10\}$. If $|T| = 5$ we are done. If $|T| = 10 > \dav(C_5^2) = 9$, removing one term and applying $\dav(C_5^2) = 9$ splits $T = Y \cdot (T \cdot Y^{-1})$ into two nonempty zero-sum subsequences, the shorter having length $\le 5$.
+\end{proof}
+
+\begin{lemma}[$f(5,1) \le 5$ and $f(5,2) \le 10$; \texttt{EtaFive.lean}]
+\label{lem:f51-f52}
+Every short-zero-free sequence over $\F_5^2 \setminus \{0\}$ occupies at most $5$ of the $6$ lines through $0$. Consequently $f(5,1) \le 5$ and $f(5,2) \le 10$.
+\end{lemma}
+
+\begin{proof}
+Suppose a sequence contains one nonzero vector from each of the $6$ lines of $\F_5^2$. Applying an automorphism in $\GL_2(\F_5)$ maps the first two vectors to $(1,0)$ and $(0,1)$, bringing the remaining four vectors to $c_1(1,1), c_2(1,2), c_3(1,3), c_4(1,4)$ with $c_1,c_2,c_3,c_4 \in \F_5^*$. Exhaustive evaluation over all $4^4 = 256$ tuples (pure kernel \texttt{decide} in \texttt{EtaFive.lean}) confirms that every tuple has a nonempty zero-sum subset of size $\le 5$. Hence at most $5$ lines are occupied, so $m \le 2 \implies |S| \le 5 \cdot 2 = 10$.
+\end{proof}
+
+\begin{lemma}[$f(5,3) \le 11$ via Cost-Table Reduction; \texttt{EtaFive.lean}]
+\label{lem:f53}
+Every short-zero-free sequence over $\F_5^2 \setminus \{0\}$ with at most $3$ terms per line has length at most $11$, i.e., $f(5,3) \le 11$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $S$ is a short-zero-free sequence of length $12$ over $\F_5^2 \setminus \{0\}$ with $\le 3$ terms on each line. By Lemma~\ref{lem:f51-f52}, $S$ occupies at most $5$ lines; since $5 \cdot 2 + 1 = 11 < 12$, at least two distinct lines $\ell_1, \ell_2$ each contain exactly $3$ terms of $S$, and $6$ terms of $S$ lie outside $\ell_1 \cup \ell_2$.
+
+On a single line $L \cong \F_5$, any $3$-term short-zero-free sequence in $\F_5^*$ has no pair $\{x, -x\}$ and is equivalent under $\F_5^*$-scaling to either $A := (1, 1, 1)$ or $B := (1, 1, 2)$ (for if three elements have distinct values in $\{1,2,3,4\}$, two are negatives of each other; and $(1,1,3)$ sums to $0$, while $(1,1,4)$ contains $1+4=0$). Applying $\GL_2(\F_5)$ maps $\ell_1$ to the $x$-axis and $\ell_2$ to the $y$-axis while normalizing both $3$-term sequences to $A$ or $B$, leaving three base pairs $(X,Y) \in \{(B,B), (A,B), (A,A)\}$ up to swapping axes.
+
+For each residue $r \in \F_5$, define $\cost_A(r)$ (resp.\ $\cost_B(r)$) to be the minimum number of terms from $A$ (resp.\ $B$) summing to $r$ (or $\infty$ if $r$ is not a subset sum):
+\[
+\begin{array}{c|ccccc}
+r \pmod 5 & 0 & 1 & 2 & 3 & 4 \\ \hline
+\cost_A(r) & 0 & 1 & 2 & 3 & \infty \\
+\cost_B(r) & 0 & 1 & 1 & 2 & 3
+\end{array}
+\]
+A sequence $U$ of terms from $S_{\mathrm{ext}} := S \setminus (\ell_1 \cup \ell_2)$ extends to a short zero-sum using terms from $\ell_1 \cup \ell_2$ whenever
+\begin{equation}
+\label{eq:cost-check}
+|U| + \cost_X\!\left(-\sum_{v \in U} v_x\right) + \cost_Y\!\left(-\sum_{v \in U} v_y\right) \le 5.
+\end{equation}
+In particular, every individual surviving vector $v = (v_x, v_y) \in (\F_5^*)^2$ in $S_{\mathrm{ext}}$ must violate~\eqref{eq:cost-check} for $U = \{v\}$, leaving only tiny survivor sets: $|V_{B,B}| = 3$, $|V_{A,B}| = 7$, and $|V_{A,A}| = 10$. Since $|S_{\mathrm{ext}}| = 6$ and each line contains at most $3$ terms, no single vector can appear $4$ times in $S_{\mathrm{ext}}$; therefore $S_{\mathrm{ext}}$ contains a $4$-tuple $(v_0, v_1, v_2, v_3)$ of surviving vectors that is not constant ($v_0 = v_1 = v_2 = v_3$ fails). Ordering the $4$-tuple lexicographically leaves only
+\[
+\binom{3+3}{4} - 3 = 12 \text{ (`B+B`)}, \qquad
+\binom{7+3}{4} - 7 = 203 \text{ (`A+B`)}, \qquad
+\binom{10+3}{4} - 10 = 705 \text{ (`A+A`)}
+\]
+non-constant sorted $4$-tuples---a total of \textbf{$920$ tuples}. Pure kernel \texttt{decide} in \texttt{EtaFive.lean} verifies that every single one of these $920$ tuples admits a nonempty subset $U \subseteq \{v_0, v_1, v_2, v_3\}$ satisfying~\eqref{eq:cost-check}, contradicting that $S$ is short-zero-free.
+\end{proof}
+
+\begin{theorem}[Self-Contained Bound $\eta(C_5^3) \le 53$; \texttt{EtaFive.lean}]
+\label{thm:eta5-53}
+\[
+\eta(C_5^3) \le 53.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $S$ be a short-zero-free sequence over $\F_5^3$ (hence $0 \notin S$). For each of the $31$ lines $\ell$ through $0$ in $\F_5^3$, $|\ell \cap S| \le 4$ (as $\eta(C_5) = 5$). Let $m := \max_\ell |\ell \cap S| \in \{1, 2, 3, 4\}$ and fix a line $\ell_0$ achieving $|\ell_0 \cap S| = m$. There are exactly $6$ two-dimensional subspaces (planes) $H_1,\dots,H_6 \subset \F_5^3$ containing $\ell_0$, and their union partitions $\F_5^3 \setminus \ell_0$:
+\[
+|S| = m + \sum_{i=1}^6 \bigl(|H_i \cap S| - m\bigr).
+\]
+In each plane $H_i \cong \F_5^2$, the restriction $H_i \cap S$ is short-zero-free with at most $m$ terms per line, so $|H_i \cap S| \le \min(f(5,m), \eta(C_5^2) - 1) \le \min(f(5,m), 12)$ by Lemma~\ref{lem:eta5-sq}. Checking all four values of $m$:
+\begin{itemize}[nosep,leftmargin=1.8em]
+  \item $m = 1$: $|S| \le 31 \cdot 1 = 31 \le 52$;
+  \item $m = 2$: $|S| \le 2 + 6(f(5,2) - 2) \le 2 + 6(10 - 2) = 50 \le 52$ (Lemma~\ref{lem:f51-f52});
+  \item $m = 3$: $|S| \le 3 + 6(f(5,3) - 3) \le 3 + 6(11 - 3) = 51 \le 52$ (Lemma~\ref{lem:f53});
+  \item $m = 4$: $|S| \le 4 + 6(12 - 4) = 52$ (Lemma~\ref{lem:eta5-sq}).
+\end{itemize}
+Therefore $|S| \le 52$, proving $\eta(C_5^3) \le 53$.
+\end{proof}
+
+%======================================================================
+\section{One-Line Telescoping Invariant and Complete 7-Case Global Proof}
+\label{sec:telescoping}
+%======================================================================
+
+\begin{lemma}[Telescoping Invariant; \texttt{Telescoping.lean}]
+\label{lem:telescoping}
+Let $m, M \ge 1$ be integers and $\alpha, C \in \R$. Suppose that $\dav(C_m^3) \le \alpha m - C$, and that for every prime $r \mid M$ and every integer $m' \ge m$,
+\[
+\dav(C_{r m'}^3) \le r\,\dav(C_{m'}^3) + C(r - 1).
+\]
+Then $\dav(C_{mM}^3) \le \alpha m M - C$.
+\end{lemma}
+
+\begin{proof}
+By strong induction on $M$. The case $M = 1$ is the hypothesis. If $M > 1$, pick a prime $r \mid M$ and write $M = r M'$ with $1 \le M' < M$. Then
+\[
+\dav(C_{rm}^3) \le r(\alpha m - C) + C(r - 1) = \alpha(rm) - C,
+\]
+and applying the inductive hypothesis to $(rm, M')$ yields $\dav(C_{mM}^3) = \dav(C_{(rm)M'}^3) \le \alpha m M - C$.
+\end{proof}
+
+\begin{corollary}[Single-Stage and Two-Stage Telescoping]
+\label{cor:stages}
+Let $Q$ be a prime power ($\dav(C_Q^3) = 3Q - 2$) and $C \ge 2$.
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+  \item \textup{(Single-stage)} If $M \ge 1$ has all prime factors $r$ satisfying $3Q - 2 \ge k_{\min}(r)$ and $A(r) \le C(r-1)$, then
+  \[
+    \dav(C_{QM}^3) \le \left(3 + \frac{C - 2}{Q}\right) Q M - C,
+  \]
+  and hence for $n = QM \ge 2$,
+  \[
+    \frac{\dav(C_n^3) - 1}{n - 1} \le 3 + \frac{C - 2}{Q} \cdot \frac{n - Q}{n - 1} < 3 + \frac{C - 2}{Q}.
+  \]
+  \item \textup{(Two-stage)} If $n = Q M_1 M_2$ with $M_1 \ge 2$, $M_2 \ge 1$, where primes $r \mid M_1$ satisfy $A(r) \le C_1(r-1)$ ($3Q - 2 \ge k_{\min}(r)$) and primes $r \mid M_2$ satisfy $A(r) \le C_2(r-1)$ ($3QM_1 - 2 \ge k_{\min}(r)$) with $C_2 \ge C_1 \ge 2$, then applying Stage~1 to $(Q, M_1)$ gives $\dav(C_{QM_1}^3) \le \alpha_1 Q M_1 - C_1 \le \left(\alpha_1 + \frac{C_2 - C_1}{Q M_1}\right) Q M_1 - C_2$, where $\alpha_1 := 3 + (C_1 - 2)/Q$. Applying Stage~2 to $(QM_1, M_2)$ yields
+  \[
+    \frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{C_1 - 2 + (C_2 - C_1)/M_1}{Q} \le 3 + \frac{C_1 - 2 + (C_2 - C_1)/2}{Q}.
+  \]
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For (i), notice that $3Q - 2 = \left(3 + \frac{C-2}{Q}\right)Q - C$, so Lemma~\ref{lem:telescoping} applies with $\alpha = 3 + (C-2)/Q$ (at each step $m' \ge Q$, Lemma~\ref{lem:inductive} and $\dav(C_{m'}^3) \ge 3m'-2 \ge 3Q-2 \ge k_{\min}(r)$ validate the local bound). Then $\dav(C_n^3) - 1 \le \alpha n - (C + 1) \le \alpha(n - 1) - (C - 2) + (\alpha - 3) \le \alpha(n-1)$ since $\alpha - 3 = (C-2)/Q \le C - 2$. Part (ii) is immediate from Lemma~\ref{lem:telescoping} applied twice.
+\end{proof}
+
+We now prove the parametric global bound covering all integers $n \ge 2$.
+
+\begin{theorem}[Complete 7-Case Global Bound; \texttt{Telescoping.lean}]
+\label{thm:7case}
+Let $A_5 \in \N$ satisfy $A_5 \le 22$ and $\dav_k(C_5^3) \le 5k + A_5$ for all $k \ge 13$. Set
+\[
+B(A_5) := \max\!\left(\frac{233}{71},\ \frac{94 + A_5}{34}\right).
+\]
+Then for every integer $n \ge 2$,
+\[
+\frac{\dav(C_n^3) - 1}{n - 1} \le B(A_5).
+\]
+\end{theorem}
+
+\begin{proof}
+Note first that $B(A_5) \ge 233/71 = 3.28169014\ldots$ and $(94 + A_5)/34 \ge 106/34 = 53/17$. Write $C_5 := \max(3, A_5/4) \le 22/4 = 11/2$, and observe from Table~\ref{tab:local-bounds} that $A(p)/(p-1) \le C_{\mathrm{univ}} := 355/54$ for \emph{every} prime $p \ge 2$ (with $k_{\min}(p) \le 13$ for all $p$, including $p = 5$ under the hypothesis $k \ge 13$).
+
+If $n$ is a prime power, $\dav(C_n^3) = 3n - 2$ gives ratio $3 \le B(A_5)$. Assume henceforth that $n$ has at least two distinct prime factors. Let $p_{\max}$ be the largest prime divisor of $n$ and $Q := p_{\max}^{v_{p_{\max}}(n)}$ its primary component. We exhaust all seven cases:
+
+\medskip\noindent\textbf{Case 1: $Q \ge 17$.}
+Since $3Q - 2 \ge 49 \ge 13 \ge k_{\min}(r)$ for all primes $r$, Corollary~\ref{cor:stages}(i) with $C = 355/54$ gives
+\[
+\frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{355/54 - 2}{17} = \frac{3001}{918} \approx 3.26906 < \frac{233}{71} \le B(A_5).
+\]
+(Note that Case~1 automatically subsumes $v_{p_{\max}}(n) \ge 2$ for every $p_{\max} \in \{5, 7, 11, 13\}$.)
+
+\medskip\noindent\textbf{Case 2: $p_{\max} = 2$.}
+Then $n$ is a prime power, already handled (ratio $= 3$).
+
+\medskip\noindent\textbf{Case 3: $p_{\max} = 3$.}
+Write $n = 3^a 2^b$ with $a, b \ge 1$.
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item If $a \ge 2$, then $Q = 3^a \ge 9$, $3Q-2 \ge 25 \ge k_{\min}(2) = 2$, and $C = A(2)/(2-1) = 3$, so Corollary~\ref{cor:stages}(i) gives $< 3 + 1/9 = 28/9 < 233/71$.
+  \item If $a = 1, b = 1$ ($n = 6$): peeling $2$ on base $3$ ($3\cdot 3 - 2 = 7 \ge k_{\min}(2) = 2$) gives $\dav(C_6^3) \le 2 \cdot 7 + 3 = 17$, ratio $16/5 = 3.2 < 233/71$.
+  \item If $a = 1, b \ge 2$: start from base $Q' = 2^b \ge 4$ ($3Q'-2 \ge 10 \ge k_{\min}(3) = 3$) and peel $3$ once: $\dav(C_n^3) \le 3(3 \cdot 2^b - 2) + 6 = 3n$, giving ratio $(3n-1)/(n-1) = 3 + 2/(n-1) \le 3 + 2/11 = 35/11 \approx 3.1818 < 233/71$.
+\end{itemize}
+
+\medskip\noindent\textbf{Case 4: $p_{\max} = 5$ (with $Q = 5$, as $Q \ge 25$ is in Case~1).}
+Every prime $r \mid (n/5)$ lies in $\{2, 3\}$, so $k_{\min}(r) \le 3 \le 3\cdot 5 - 2 = 13$ and $A(r)/(r-1) = 3$. Corollary~\ref{cor:stages}(i) gives $< 3 + (3-2)/5 = 16/5 = 3.2 < 233/71$.
+
+\medskip\noindent\textbf{Case 5: $p_{\max} = 7$ (with $Q = 7$, as $Q \ge 49$ is in Case~1).}
+Write $n = 7 \cdot 5^c M$ where $M$ is $\{2,3\}$-smooth.
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item If $c = 0$: all primes of $M$ are in $\{2,3\}$ ($C = 3$), $3\cdot 7 - 2 = 19 \ge 3$, so Corollary~\ref{cor:stages}(i) gives $< 3 + 1/7 = 22/7 \approx 3.1429 < 233/71$.
+  \item If $c = 1, M = 1$ ($n = 35$): $3 \cdot 7 - 2 = 19 \ge 13$, so peeling $5$ once gives $\dav(C_{35}^3) \le 5 \cdot 19 + A_5 = 95 + A_5$, hence
+  \[
+    \frac{\dav(C_{35}^3) - 1}{34} \le \frac{94 + A_5}{34} \le B(A_5).
+  \]
+  \item If $c \ge 2, M = 1$: swap base to $Q' = 5^c \ge 25$ ($3Q'-2 \ge 73 \ge k_{\min}(7) = 9$) and peel $7$ once: $\dav(C_n^3) \le 7(3\cdot 5^c - 2) + 33 = 3n + 19$, giving ratio $\le 3 + 21/(n-1) \le 3 + 21/174 = 181/58 \approx 3.1207 < 233/71$.
+  \item If $c \ge 1, M \ge 2$: apply Corollary~\ref{cor:stages}(ii) with $Q = 7$, $M_1 = M \ge 2$ ($C_1 = 3$), and $M_2 = 5^c$ ($C_2 = C_5$, guard $3\cdot 7 M - 2 \ge 40 \ge 13$):
+  \[
+    \frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{1 + (C_5 - 3)/2}{7} = \frac{41 + C_5}{14} \le \max\!\left(\frac{22}{7},\ \frac{164 + A_5}{56}\right).
+  \]
+  One checks directly that $(164 + A_5)/56 \le (94 + A_5)/34$ for every $A_5 \ge 14$ (since $34(164+A_5) - 56(94+A_5) = 312 - 22 A_5 \le 4$ for $A_5 \ge 15$, and at $A_5 \le 14$ we have $(164+14)/56 = 89/28 \approx 3.1786 < 233/71$). Thus in all cases this is $\le B(A_5)$.
+\end{itemize}
+
+\medskip\noindent\textbf{Case 6: $p_{\max} = 11$ (with $Q = 11$, as $Q \ge 121$ is in Case~1).}
+Write $n = 11 \cdot 7^c M$ where $M$ is $\{2,3,5\}$-smooth, and note $3 \cdot 11 - 2 = 31 \ge 13$.
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item If $c = 0$: all primes of $M$ satisfy $A(r)/(r-1) \le C_5 \le 11/2$, so Corollary~\ref{cor:stages}(i) gives
+  \[
+    \frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{C_5 - 2}{11}.
+  \]
+  If $A_5 \le 20$ ($C_5 \le 5$), $3 + 3/11 = 36/11 \approx 3.2727 < 233/71$; if $A_5 \in \{21, 22\}$, $3 + (A_5/4 - 2)/11 = (124 + A_5)/44 \le (94 + A_5)/34$ (as $34(124+A_5) - 44(94+A_5) = 80 - 10 A_5 < 0$).
+  \item If $c = 1, M = 1$ ($n = 77$): peeling $7$ on base $11$ ($31 \ge 9$) gives $\dav(C_{77}^3) \le 7 \cdot 31 + 33 = 250$, so ratio $\le 249/76 \approx 3.2763 < 233/71$.
+  \item If $c \ge 2$: swap base to $Q' = 7^c \ge 49$ ($3Q' - 2 \ge 145 \ge 13$). All primes of $n/Q'$ are $\le 11$ and satisfy $A(r)/(r-1) \le A(11)/10 = 6$, so Corollary~\ref{cor:stages}(i) gives $< 3 + (6-2)/49 = 151/49 \approx 3.0816 < 233/71$.
+  \item If $c = 1, M \ge 2$: apply Corollary~\ref{cor:stages}(ii) with $Q = 11$, $M_1 = M \ge 2$ ($C_1 = C_5 \le 11/2$), and $M_2 = 7$ ($C_2 = 11/2$):
+  \[
+    \frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{C_5 - 2 + (11/2 - C_5)/2}{11} = 3 + \frac{3/2 + C_5}{22}.
+  \]
+  For $A_5 \le 18$ ($C_5 \le 9/2$), this is $\le 3 + 6/22 = 36/11 < 233/71$; for $19 \le A_5 \le 22$, $(270 + A_5)/88 \le (94 + A_5)/34$ (since $34(270+A_5) - 88(94+A_5) = 908 - 54 A_5 < 0$).
+\end{itemize}
+
+\medskip\noindent\textbf{Case 7: $p_{\max} = 13$ (with $Q = 13$, as $Q \ge 169$ is in Case~1).}
+Write $n = 13 \cdot 11^c M$ where $M$ is $\{2,3,5,7\}$-smooth, and note $3 \cdot 13 - 2 = 37 \ge 13$ and $C_{\le 7} := \max(C_5, 11/2) = 11/2$ for every $A_5 \le 22$.
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item If $c = 0$: Corollary~\ref{cor:stages}(i) with $C = 11/2$ gives $< 3 + (11/2 - 2)/13 = 85/26 \approx 3.2692 < 233/71$.
+  \item If $c = 1, M = 1$ ($n = 143$): peeling $11$ on base $13$ ($37 \ge 10$) gives $\dav(C_{143}^3) \le 11 \cdot 37 + 60 = 467$, hence
+  \[
+    \frac{\dav(C_{143}^3) - 1}{142} \le \frac{466}{142} = \frac{233}{71} \le B(A_5).
+  \]
+  \item If $c \ge 2$: swap base to $Q' = 11^c \ge 121$ ($3Q'-2 \ge 361 \ge 13$). Every prime of $n/Q'$ is $\le 13$ with $A(r)/(r-1) \le 73/12$, so Corollary~\ref{cor:stages}(i) gives $< 3 + (73/12 - 2)/121 = 4405/1452 \approx 3.0337 < 233/71$.
+  \item If $c = 1, M \ge 2$: first peel $M$ onto $Q = 13$ with $C = 11/2$ via Corollary~\ref{cor:stages}(i), giving
+  \[
+    \dav(C_{13M}^3) \le \frac{85}{26}(13M) - \frac{11}{2} = \frac{85}{2} M - \frac{11}{2}.
+  \]
+  Now peel $11$ once ($3 \cdot 13 M - 2 \ge 76 \ge 10$):
+  \[
+    \dav(C_{143M}^3) \le 11\left(\frac{85}{2} M - \frac{11}{2}\right) + 60 = \frac{935}{2} M - \frac{1}{2}.
+  \]
+  Therefore, for every $M \ge 2$,
+  \[
+    \frac{\dav(C_{143M}^3) - 1}{143M - 1} \le \frac{935M - 3}{286M - 2} = \frac{85}{26} + \frac{92}{26(286M - 2)} \le \frac{1867}{570} \approx 3.2754 < \frac{233}{71}.
+  \]
+\end{itemize}
+All seven cases are exhausted, completing the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Part (a) follows from $\dav(C_n^3) \ge 3n - 2$ (for any $n \ge 2$, the basis sequence $(e_1^{n-1}, e_2^{n-1}, e_3^{n-1})$ of length $3n - 3$ is zero-sum-free). Part (d) is an immediate consequence of Theorem~\ref{thm:7case} upon taking the supremum over $n \ge 2$. Substituting Table~\ref{tab:local-bounds} into part (d):
+\begin{itemize}[nosep,leftmargin=1.6em]
+  \item $A_5 = 18$ (from Theorem~\ref{thm:eta5-53}, $\eta(C_5^3) \le 53$) gives $\max(233/71, 112/34) = 56/17$, proving (b).
+  \item $A_5 = 21$ (purely algebraic, zero finite searches) gives $\max(233/71, 115/34) = 115/34$, proving (c).
+  \item $A_5 = 12$ (from $\eta(C_5^3) \le 33$) gives $\max(233/71, 106/34) = 233/71$, proving (e). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Structural Obstructions to Further Improvement]
+\label{rem:barriers}
+Three natural barriers explain why pushing past $233/71$ requires a new idea:
+\begin{enumerate}[nosep,leftmargin=1.6em]
+  \item Any multilinear degree-$p$ polynomial over $\F_p$ with $P(1,\dots,1) = 1$ and vanishing partial derivatives of orders $1,\dots,p-1$ requires at least $2p - 1$ variables, and $J^3 \subset \F_p[C_p^3]$ is the unique maximal ideal $I$ satisfying $I^p = 0$ for $p \ge 7$; thus the parameters $M = 2p - 1$ and $\dim \Phi_2 = 10$ in Theorem~\ref{thm:hz-sharp} are sharp within the Han--Zhang framework.
+  \item Improving $C_{53}$ below $56/17$ unconditionally requires tightening $\eta(C_5^3)$ below $53$ (specifically $\eta(C_5^3) \le 51$ or better, or directly bounding $\dav(C_{35}^3)$).
+  \item Improving $C_{53}$ below $233/71$ requires improving $\dav_k(C_{11}^3)$ at $n = 143 = 11 \cdot 13$ (or bounding $\dav(C_{143}^3)$ directly); recent results on $D(C_{m p^a}^3)$ for $m \in \{2,3,4\}$~\cite{PRT2026} and $D_k(C_5^3) = 5k + 10$~\cite{Yiu2026} leave $n = 143$ untouched.
+\end{enumerate}
+\end{remark}
+
+%======================================================================
+\section{Lean~4.33.1 Formalization and Kernel Axiom Audit}
+\label{sec:lean}
+%======================================================================
+
+Every theorem and lemma in Sections~\ref{sec:prelim}--\ref{sec:telescoping} has been formalized from scratch in Lean~4.33.1 (\texttt{leanprover/lean4:v4.33.1}) against Mathlib~\texttt{v4.33.1} (commit \texttt{0df444a360ea}). The standalone repository (\url{https://github.com/xccElephant/davenport-c53-lean}) comprises 11 Lean files totaling 6,958 lines and compiles cleanly from scratch (using prebuilt Mathlib \texttt{.olean} caches) in under 90 seconds with zero errors and zero warnings.
+
+\subsection{Module Architecture}
+
+Table~\ref{tab:lean-arch} summarizes the modular structure of the formalization.
+
+\begin{table}[ht]
+\centering
+\caption{Modular architecture of the standalone Lean~4.33.1 formalization (\texttt{davenport-c53-lean}).}
+\label{tab:lean-arch}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr>{\raggedright\arraybackslash}p{7.1cm}@{}}
+\toprule
+File & Lines & Build & Formalized Mathematical Content \\
+\midrule
+\texttt{DavenportC53/Defs.lean} & 478 & 6.1s & Verbatim \texttt{Constant53.davenportConstant}, \texttt{normalizedDavenport}, \texttt{C53}, auxiliary zero-sum constants, monotonicity, zero-padding~\eqref{eq:zero-pad}, lower bound $3n - 2 \le \dav(C_n^3)$. \\
+\texttt{DavenportC53/GroupRingOlson.lean} & 624 & 5.7s & Group ring \texttt{AddMonoidAlgebra (ZMod p) (Fin r $\to$ ZMod q)}, $J^{r(p^a-1)+1} = \bot$, Theorem~\ref{thm:olson} (Olson's theorem \& congruences). \\
+\texttt{DavenportC53/FreezeSchmid.lean} & 391 & 5.4s & Lemma~\ref{lem:inductive} (inductive method), Lemma~\ref{lem:freeze-schmid} (Freeze--Schmid Prop.~3.1), linear stabilization. \\
+\texttt{DavenportC53/DoubleDavenport.lean} & 801 & 11.0s & Lucas helpers, negative-binomial Chu--Vandermonde, Theorem~\ref{thm:D2} ($\dav_2(C_p^3) \le (9p-5)/2$), Theorem~\ref{thm:bsp} (BSP Lemma~2.1). \\
+\texttt{DavenportC53/HanZhang.lean} & 1,415 & 10.0s & Lemmas~\ref{lem:peel}--\ref{lem:rank2}, Theorem~\ref{thm:hz-sharp} (sharpened Han--Zhang), Theorem~\ref{thm:j2-interp} ($J^2$-factor interpolation with affine-hyperplane fallback). \\
+\texttt{DavenportC53/SmallPrimes.lean} & 920 & 23.0s & Proposition~\ref{prop:small-primes} ($p \in \{2,3,5,7,11,13\}$ including Shiwen Zhang $s_{\le 4}(C_3^3) \le 10$ and cap-set $\eta(C_3^3) \le 17$) and Theorem~\ref{thm:universal-Dk}. \\
+\texttt{DavenportC53/EtaFive.lean} & 1,369 & 21.0s & Lemmas~\ref{lem:eta5-sq}--\ref{lem:f53} ($256 + 920$ tuples via pure kernel \texttt{decide}, zero \texttt{native\_decide}) and Theorem~\ref{thm:eta5-53} ($\eta(C_5^3) \le 53$). \\
+\texttt{DavenportC53/Telescoping.lean} & 834 & 17.0s & Lemma~\ref{lem:telescoping}, Corollary~\ref{cor:stages}, Theorem~\ref{thm:7case} (7-case split over all $n \ge 2$), lower bound $3 \le C_{53}$. \\
+\texttt{DavenportC53/Main.lean} & 81 & 3.3s & Public \texttt{Constant53} theorem exports and \texttt{rfl} API bridge \texttt{c53\_def\_bridge}. \\
+\texttt{DavenportC53.lean} + \texttt{VerifyAxioms.lean} & 45 & 6.5s & Root library import and \texttt{\#print axioms} driver over 22 core declarations. \\
+\midrule
+\textbf{Total} & \textbf{6,958} & \textbf{89.2s} & \textbf{0 errors, 0 warnings, 0 \texttt{sorry}, 0 custom axioms, 0 \texttt{native\_decide}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Definitional Alignment with \texorpdfstring{\texttt{formal-conjectures\#9075}}{formal-conjectures No. 9075}}
+
+The \texttt{Constant53} namespace in \texttt{DavenportC53/Defs.lean} reproduces verbatim the definitions from \texttt{google-deepmind/}\allowbreak\texttt{formal-conjectures} PR~\#9075 (file \texttt{53a.lean}, optimization constant~53a). To eliminate any risk of subtle definitional drift, \texttt{DavenportC53/Main.lean} exports the definitional equality bridge:
+\begin{quote}\footnotesize\ttfamily
+theorem Constant53.c53\_def\_bridge :\\
+\hspace*{1em}C53 = sSup $\{$r : $\R$ $|$ $\exists$ (n : $\N$) (hn : 2 $\le$ n),\\
+\hspace*{2em}r = letI : NeZero n := $\langle$by omega$\rangle$\\
+\hspace*{3em}(((sInf $\{$l : $\N$ $|$ $\forall$ S : Fin l $\to$ (Fin 3 $\to$ ZMod n),\\
+\hspace*{4em}$\exists$ I : Finset (Fin l), I.Nonempty $\land$ $\sum$ i $\in$ I, S i = 0$\}$ : $\N$) : $\R$) - 1)\\
+\hspace*{3em}/ ((n : $\R$) - 1)$\}$ := rfl
+\end{quote}
+
+\subsection{Axiom Hygiene and Independent Reproduction}
+
+Running
+\begin{verbatim}
+lake exe cache get && lake build DavenportC53 VerifyAxioms \
+  && lake env lean VerifyAxioms.lean
+\end{verbatim}
+and auditing with \texttt{python3 scripts/audit\_hygiene.py} confirms that all 22 core declarations---every headline theorem in \texttt{Constant53} and every structural component lemma in \texttt{DavenportC53}---depend strictly on the three standard Lean axioms \texttt{[propext,} \texttt{Classical.choice,} \texttt{Quot.sound]}, with no \texttt{sorryAx}, no \texttt{Lean.ofReduceBool}, no \texttt{Lean.trustCompiler}, and no custom axioms. Notably, the finite checks in \texttt{EtaFive.lean} ($256$ tuples for $f(5,1) \le 5$ and $920$ non-constant sorted $4$-tuples for $f(5,3) \le 11$) are discharged inside the Lean kernel itself via \texttt{decide}, avoiding \texttt{native\_decide} completely.
+
+%======================================================================
+\section*{Provenance and AI-Assistance Disclosure}
+%======================================================================
+
+AI-assisted mathematical reasoning and formal-verification tools assisted with proof exploration, parameter optimization, Lean~4 formalization, and manuscript preparation under the direction and review of the author. Every mathematical claim rests exclusively on the complete self-contained proofs presented above and the standalone Lean~4.33.1 + Mathlib kernel verification using only standard foundational axioms.
+
+%======================================================================
+\begin{thebibliography}{99}
+
+\bibitem{BSP2012}
+G.~Bhowmik and J.-C.~Schlage-Puchta,
+\emph{An improvement on Olson's constant for $\Z_p \oplus \Z_p$},
+Acta Arith.\ \textbf{141} (2010), 311--319; see also \emph{Zero-sum problems for finite abelian groups of rank $3$}, arXiv:1203.4004 (2012).
+
+\bibitem{BSP2017}
+G.~Bhowmik and J.-C.~Schlage-Puchta,
+\emph{Davenport's constant for groups of the form $\Z_3 \oplus \Z_3 \oplus \Z_{3d}$},
+in: Additive Combinatorics, CRM Proc.\ Lecture Notes \textbf{43}, Amer.\ Math.\ Soc.\ (2007), 307--326; and \emph{Bounds for the multi-wise Davenport constant}, arXiv:1702.03403 (2017).
+
+\bibitem{CMMPT2012}
+M.~N.~Chintamani, B.~K.~Moriya, W.~D.~Gao, P.~Paul, and R.~Thangadurai,
+\emph{New upper bounds for the Davenport and for the Erd\H{o}s--Ginzburg--Ziv constants},
+Arch.\ Math.\ \textbf{98} (2012), no.~2, 133--142.
+
+\bibitem{FreezeSchmid2010}
+M.~Freeze and W.~A.~Schmid,
+\emph{Remarks on a generalization of the Davenport constant},
+Discrete Math.\ \textbf{310} (2010), no.~23, 3373--3389.
+
+\bibitem{Gao2000}
+W.~D.~Gao,
+\emph{On Davenport's constant of finite abelian groups with rank three},
+Discrete Math.\ \textbf{222} (2000), no.~1--3, 111--124.
+
+\bibitem{GG2006}
+W.~D.~Gao and A.~Geroldinger,
+\emph{Zero-sum problems in finite abelian groups: A survey},
+Expo.\ Math.\ \textbf{24} (2006), 337--369.
+
+\bibitem{GGWZ2026}
+W.~D.~Gao, A.~Geroldinger, L.~Wang, and X.~Zeng,
+\emph{On the Davenport constant of finite abelian groups},
+arXiv:2611.24775 (2026).
+
+\bibitem{GHST2007}
+W.~D.~Gao, Q.~H.~Hou, W.~A.~Schmid, and R.~Thangadurai,
+\emph{On short zero-sum subsequences II},
+Integers \textbf{7} (2007), \#A21, 22~pp.
+
+\bibitem{Grinsztajn2026}
+M.~Grinsztajn,
+\emph{An upper bound for the Davenport constant of $C_n^3$},
+May~2026, \url{https://github.com/maaxgrin/davenport-cn3-bound}.
+
+\bibitem{HanZhang2026}
+D.~Han and H.~Zhang,
+\emph{A uniform linear upper bound for the Erd\H{o}s--Ginzburg--Ziv constant of $\Z_n^r$},
+arXiv:2610.40095 (2026).
+
+\bibitem{Olson1969}
+J.~E.~Olson,
+\emph{A combinatorial problem on finite Abelian groups, I},
+J.\ Number Theory \textbf{1} (1969), 8--10.
+
+\bibitem{Olson1969b}
+J.~E.~Olson,
+\emph{A combinatorial problem on finite Abelian groups, II},
+J.\ Number Theory \textbf{1} (1969), 195--199.
+
+\bibitem{PRT2026}
+F.~Pop, R.~Rad, and G.~C.~\c{T}urca\c{s},
+\emph{The Davenport constant of $C_{mp^a}^3$ for $m \in \{2,3,4\}$},
+arXiv:2611.20197 (2026).
+
+\bibitem{TaoOpt53a}
+T.~Tao et al.,
+\emph{Optimization Constants in Mathematics, Problem 53a: Davenport constant for $C_n^3$},
+\url{https://teorth.github.io/optimizationproblems/constants/53a.html}.
+
+\bibitem{vEBK1969}
+P.~van Emde Boas and D.~Kruyswijk,
+\emph{A combinatorial problem on finite Abelian groups III},
+Report ZW-1969-008, Math.\ Centre, Amsterdam (1969).
+
+\bibitem{Yiu2026}
+P.~Yiu,
+\emph{The generalized Davenport constant of $C_5^3$},
+arXiv:2609.04950 (2026).
+
+\bibitem{Zak2019}
+M.~Zakarczemny,
+\emph{Note on the Davenport's constant for finite abelian groups with rank three},
+arXiv:1910.10984 (2019).
+
+\bibitem{Zhang2023}
+S.~Zhang,
+\emph{Short zero-sum subsequences over $C_p^3$},
+Discrete Math.\ (2023), Theorem~1.6.
+
+\end{thebibliography}
+
+\end{document}

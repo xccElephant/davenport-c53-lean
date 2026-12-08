@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or preprint on upper bounds for the Davenport constant C_53 of C_n^3, please cite this work as below."
+type: software
+title: "Sharpened Upper Bounds for the Davenport Constant C_53 of C_n^3: A Machine-Verified Proof of C_53 <= 56/17"
+version: 1.0.0
+date-released: 2026-12-09
+license: MIT
+repository-code: "https://github.com/xccElephant/davenport-c53-lean"
+authors:
+  - family-names: Xiang
+    given-names: Chucheng
+    email: xcc2020@mail.ustc.edu.cn
+    orcid: "https://orcid.org/0009-0000-3310-5528"
+keywords:
+  - Davenport constant
+  - zero-sum theory
+  - finite abelian groups
+  - Olson theorem
+  - Erdős-Ginzburg-Ziv constant
+  - polynomial method
+  - Lean 4
+  - Mathlib
+  - formal verification

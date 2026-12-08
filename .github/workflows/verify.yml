@@ -1,0 +1,41 @@
+name: Verify Davenport C53 Lean 4 Proofs and Hygiene
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify SHA-256 checksums
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Audit Lean source hygiene (zero sorry, admit, custom axiom, native_decide, path leaks)
+        run: python3 scripts/audit_hygiene.py
+
+      - name: Install elan and Lean v4.33.1 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Fetch prebuilt Mathlib oleans
+        run: lake exe cache get
+
+      - name: Build DavenportC53 and VerifyAxioms
+        run: lake build DavenportC53 VerifyAxioms
+
+      - name: Verify #print axioms across all 22 core theorems and lemmas
+        run: |
+          lake env lean VerifyAxioms.lean | tee axioms.log
+          python3 scripts/audit_hygiene.py --check-axioms axioms.log

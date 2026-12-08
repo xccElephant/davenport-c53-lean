@@ -1,0 +1,64 @@
+{
+  "title": "Sharpened Upper Bounds for the Davenport Constant C_53 of C_n^3: A Machine-Verified Proof of C_53 <= 56/17",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-09",
+  "creators": [
+    {
+      "name": "Xiang, Chucheng",
+      "orcid": "0009-0000-3310-5528"
+    }
+  ],
+  "description": "Preprint and standalone Lean 4.33.1 + Mathlib formalization establishing sharpened uniform upper bounds for the maximal normalized Davenport constant C_53 = sup_{n >= 2} (D(C_n^3) - 1)/(n - 1) of rank-three finite abelian groups C_n^3 (Tao's Optimization Constant 53a). Proves unconditionally with zero external axioms, zero sorry, and zero native_decide that C_53 <= 56/17 (~3.29411765), improving the previous best bound C_53 <= 4 by 70.6% of the remaining gap to the conjectured value 3. Also proves a 100% pure-algebraic zero-finite-search bound C_53 <= 115/34 (~3.38235294), the bounds 3 <= C_53 <= 4, and the parametric theorem that eta(C_5^3) <= 33 implies C_53 <= 233/71 (~3.28169014). Core technical contributions include a J^2-factor polynomial-ring interpolation theorem s_{<= p+r}(C_p^3) <= 19p - 30 - 8r (0 <= r <= (p-3)/2), a 3-step closed-form multi-zero-sum bound D_k(C_p^3) <= pk + floor((355p - 507)/54) for all primes p >= 7 and k >= 12, a self-contained GL_2(F_5)-reduced proof of eta(C_5^3) <= 53, and a one-line telescoping invariant across a 7-case split over all n >= 2. Includes an explicit definitional (rfl) bridge to google-deepmind/formal-conjectures#9075 (Constant53.C53); all 22 core theorems and lemmas depend strictly on the standard Lean axioms [propext, Classical.choice, Quot.sound].",
+  "keywords": [
+    "Davenport constant",
+    "zero-sum theory",
+    "finite abelian groups",
+    "rank-three abelian groups",
+    "Olson theorem",
+    "Freeze-Schmid recurrence",
+    "polynomial method",
+    "Lean 4",
+    "Mathlib",
+    "formal verification"
+  ],
+  "subjects": [
+    {
+      "term": "Combinatorics (math.CO)",
+      "identifier": "https://arxiv.org/list/math.CO/recent",
+      "scheme": "url"
+    },
+    {
+      "term": "Number Theory (math.NT)",
+      "identifier": "https://arxiv.org/list/math.NT/recent",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 11B75: Other combinatorial number theory",
+      "identifier": "https://zbmath.org/classification/?q=11B75",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 11P70: Inverse problems of additive number theory, including sumsets",
+      "identifier": "https://zbmath.org/classification/?q=11P70",
+      "scheme": "url"
+    },
+    {
+      "term": "MSC 20K01: Finite abelian groups",
+      "identifier": "https://zbmath.org/classification/?q=20K01",
+      "scheme": "url"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "language": "eng",
+  "version": "1.0.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/xccElephant/davenport-c53-lean",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "AI-assisted mathematical reasoning and formalization tools assisted with proof exploration, Lean 4 formalization, and manuscript preparation under human direction and review; every mathematical claim is machine-checked end to end by the Lean 4.33.1 kernel against Mathlib v4.33.1 using only the standard axioms [propext, Classical.choice, Quot.sound], with zero sorry and zero native_decide."
+}
