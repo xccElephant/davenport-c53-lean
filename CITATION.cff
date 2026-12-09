@@ -4,6 +4,17 @@ type: software
 title: "Sharpened Upper Bounds for the Davenport Constant C_53 of C_n^3: A Machine-Verified Proof of C_53 <= 56/17"
 version: 1.0.0
 date-released: 2026-12-09
+doi: "10.5281/zenodo.25004522"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25004522"
+    description: "Zenodo v1.0.0 Version DOI"
+  - type: doi
+    value: "10.5281/zenodo.25004521"
+    description: "Zenodo Concept DOI (all versions)"
+  - type: url
+    value: "https://aixiv.online/abs/2612.03140"
+    description: "aiXiv:2612.03140 preprint"
 license: MIT
 repository-code: "https://github.com/xccElephant/davenport-c53-lean"
 authors:

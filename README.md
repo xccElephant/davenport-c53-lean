@@ -1,8 +1,9 @@
 # Sharpened Upper Bounds for the Davenport Constant $C_{53}$ of $C_n^3$: A Machine-Verified Proof of $C_{53} \le 56/17$
 
 **Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID: [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))  
-**Preprint:** [`paper/paper.pdf`](paper/paper.pdf) ([LaTeX source](paper/paper.tex))  
-**Repository:** `https://github.com/xccElephant/davenport-c53-lean` *(Zenodo DataCite DOI, aiXiv, Hexagon, and Palomar Registry links to be added upon release)*  
+**Preprint:** [`paper/paper.pdf`](paper/paper.pdf) ([LaTeX source](paper/paper.tex)) · [`aiXiv:2612.03140`](https://aixiv.online/abs/2612.03140)  
+**Zenodo DOI:** [`10.5281/zenodo.25004522`](https://doi.org/10.5281/zenodo.25004522) (Concept DOI: [`10.5281/zenodo.25004521`](https://doi.org/10.5281/zenodo.25004521), [Record `25004522`](https://zenodo.org/records/25004522))  
+**Repository:** `https://github.com/xccElephant/davenport-c53-lean`  
 **Toolchain:** Lean `v4.33.1` (`leanprover/lean4:v4.33.1`) + Mathlib `v4.33.1` (`0df444a360ea`)
 
 ---
@@ -101,7 +102,8 @@ See [`CITATION.cff`](CITATION.cff) or cite:
   year         = {2026},
   month        = dec,
   howpublished = {\url{https://github.com/xccElephant/davenport-c53-lean}},
-  note         = {Preprint and Lean 4.33.1 + Mathlib formalization, v1.0.0}
+  doi          = {10.5281/zenodo.25004522},
+  note         = {Preprint and Lean 4.33.1 + Mathlib formalization, v1.0.0; aiXiv:2612.03140}
 }
 ```
 
