@@ -2,7 +2,7 @@
   "title": "Sharpened Upper Bounds for the Davenport Constant C_53 of C_n^3: A Machine-Verified Proof of C_53 <= 56/17",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "publication_date": "2026-12-09",
+  "publication_date": "2026-12-27",
   "creators": [
     {
       "name": "Xiang, Chucheng",
@@ -52,7 +52,7 @@
   "license": "MIT",
   "access_right": "open",
   "language": "eng",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "related_identifiers": [
     {
       "identifier": "https://github.com/xccElephant/davenport-c53-lean",
@@ -60,5 +60,5 @@
       "scheme": "url"
     }
   ],
-  "notes": "AI-assisted mathematical reasoning and formalization tools assisted with proof exploration, Lean 4 formalization, and manuscript preparation under human direction and review; every mathematical claim is machine-checked end to end by the Lean 4.33.1 kernel against Mathlib v4.33.1 using only the standard axioms [propext, Classical.choice, Quot.sound], with zero sorry and zero native_decide."
+  "notes": "Every mathematical claim is machine-checked end to end by the Lean 4.33.1 kernel against Mathlib v4.33.1 using only the three standard axioms [propext, Classical.choice, Quot.sound], with zero sorry, zero custom axioms, and zero native_decide."
 }

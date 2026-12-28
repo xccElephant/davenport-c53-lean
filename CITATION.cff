@@ -2,16 +2,16 @@ cff-version: 1.2.0
 message: "If you use this Lean 4 formalization or preprint on upper bounds for the Davenport constant C_53 of C_n^3, please cite this work as below."
 type: software
 title: "Sharpened Upper Bounds for the Davenport Constant C_53 of C_n^3: A Machine-Verified Proof of C_53 <= 56/17"
-version: 1.0.0
-date-released: 2026-12-09
-doi: "10.5281/zenodo.25004522"
+version: 1.1.0
+date-released: 2026-12-27
+doi: "10.5281/zenodo.25004521"
 identifiers:
-  - type: doi
-    value: "10.5281/zenodo.25004522"
-    description: "Zenodo v1.0.0 Version DOI"
   - type: doi
     value: "10.5281/zenodo.25004521"
     description: "Zenodo Concept DOI (all versions)"
+  - type: doi
+    value: "10.5281/zenodo.25004522"
+    description: "Zenodo v1.0.0 Version DOI"
   - type: url
     value: "https://aixiv.online/abs/2612.03140"
     description: "aiXiv:2612.03140 preprint"

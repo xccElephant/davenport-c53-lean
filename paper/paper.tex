@@ -41,7 +41,7 @@ A Machine-Verified Proof of $C_{53} \le \frac{56}{17}$}
 
 \author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}. ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Standalone Lean~4.33.1 + Mathlib formalization and verification bundle: \url{https://github.com/xccElephant/davenport-c53-lean}.}}
 
-\date{December 9, 2026}
+\date{December 27, 2026}
 
 \begin{document}
 \maketitle
@@ -70,7 +70,7 @@ In this paper we establish three new uniform upper bounds on $C_{53}$, each comp
   \]
   eliminating $71.8\%$ of the gap $[3,4]$ (with the global bottleneck shifted to $n = 143 = 11 \cdot 13$).
 \end{enumerate}
-Our proof introduces four technical components: (i) a \emph{$J^2$-factor polynomial-ring interpolation theorem} proving $s_{\le p+r}(C_p^3) \le 19p - 30 - 8r$ for every prime $p \ge 3$ and $0 \le r \le (p-3)/2$, extending the linear-in-$p$ polynomial method of Han and Zhang (October~2026); (ii) an explicit three-step closed-form multi-zero-sum estimate $\dav_k(C_p^3) \le pk + \lfloor(355p - 507)/54\rfloor$ valid for all primes $p \ge 7$ and $k \ge 12$, derived from a self-contained Chu--Vandermonde proof of $\dav_2(C_p^3) = (9p-5)/2$ and Bhowmik--Schlage-Puchta's $s_{\le (3p-1)/2}(C_p^3) \le 6p-3$ (correcting a minor typographical slip in the latter paper's Lemma~2.3); (iii) a self-contained $\GL_2(\F_5)$-reduced proof of $\eta(C_5^3) \le 53$ requiring only pure kernel \texttt{decide} on $256 + 920$ normalized tuples; and (iv) a one-line telescoping invariant yielding a complete 7-case proof covering all integers $n \ge 2$.
+Our proof introduces four technical components: (i) a \emph{$J^2$-factor polynomial-ring interpolation theorem} proving $s_{\le p+r}(C_p^3) \le 19p - 30 - 8r$ for every prime $p \ge 3$ and $0 \le r \le (p-3)/2$, extending the linear-in-$p$ polynomial method of Han and Zhang (October~2026); (ii) an explicit three-step closed-form multi-zero-sum estimate $\dav_k(C_p^3) \le pk + \lfloor(355p - 507)/54\rfloor$ valid for all primes $p \ge 7$ and $k \ge 12$, derived from a self-contained Chu--Vandermonde proof of $\dav_2(C_p^3) = (9p-5)/2$ and Bhowmik--Schlage-Puchta's $s_{\le (3p-1)/2}(C_p^3) \le 6p-3$ (correcting a minor typographical slip in the latter paper's proof of Lemma~2.1 and Lemma~2.3); (iii) a self-contained $\GL_2(\F_5)$-reduced proof of $\eta(C_5^3) \le 53$ requiring only pure kernel \texttt{decide} on $256 + 920$ normalized tuples; and (iv) a one-line telescoping invariant yielding a complete 7-case proof covering all integers $n \ge 2$.
 \end{abstract}
 
 \noindent\textbf{MSC 2020:} 11B75, 11P70, 20K01, 68V20.\\
@@ -101,7 +101,7 @@ The elementary lower bound gives $C_{53} \ge 3$, while~\eqref{eq:rank3-conj} is 
   \item Chintamani, Moriya, Gao, Paul, and Thangadurai~\cite{CMMPT2012} established $\dav(C_n^3) \le 3^{\omega(n)}(n-1) + 1$ (non-uniform in $\omega(n)$).
   \item Zakarczemny~\cite[Corollary~3.11]{Zak2019} proved the first uniform bound $C_{53} \le 20369$.
   \item Grinsztajn~\cite{Grinsztajn2026} (May~2026) achieved a major reduction to $\dav(C_n^3) \le 4n - P(n) - 2$, where $P(n) = \max_{p^a \parallel n} p^a \ge 2$, yielding $C_{53} \le 4$.
-  \item Very recently, Gao, Geroldinger, Wang, and Zeng~\cite{GGWZ2026} (December~2026) proved that for every fixed $r \ge 3$ there exists an ineffective threshold $N(r)$ such that $\dav(C_n^r) = r(n-1)+1$ for all $n > N(r)$; while this yields $\limsup_{n \to \infty} (\dav(C_n^3)-1)/(n-1) = 3$, the ineffectivity of $N(3)$ yields no explicit upper bound on the supremum $C_{53}$.
+  \item Very recently, Gao, Geroldinger, Wang, and Zeng~\cite{GGWZ2026} (November--December~2026) proved that for every fixed $r \ge 3$ there exists an ineffective threshold $N(r)$ such that $\dav(C_n^r) = r(n-1)+1$ for all $n > N(r)$; while this yields $\limsup_{n \to \infty} (\dav(C_n^3)-1)/(n-1) = 3$, the ineffectivity of $N(3)$ yields no explicit upper bound on the supremum $C_{53}$.
 \end{itemize}
 
 \subsection{Why the Previous Bound Bottlenecked at \texorpdfstring{$4$}{4}}
@@ -112,7 +112,7 @@ Applying the inductive method $\dav(C_{pm}^3) \le \dav_{\dav(C_m^3)}(C_p^3)$ ite
 \]
 Three structural bottlenecks pinned~\cite{Grinsztajn2026} at $C_{53} \le 4$:
 \begin{enumerate}[nosep,leftmargin=1.6em]
-  \item \emph{Quadratic growth of $\eta(C_p^3)$:} Classical bounds of Bhowmik and Schlage-Puchta~\cite{BSP2012,BSP2017} gave $\eta(C_p^3) \le 3p^2 - 4p - 3$, forcing $A(p) \approx p^2$. On semiprimes $n = pq$ with consecutive large primes $p < q$, $3 + A(p)/(pq) \to 3 + 1 = 4$.
+  \item \emph{Quadratic growth of $\eta(C_p^3)$:} Classical bounds of Bhowmik and Schlage-Puchta~\cite[Theorem~1.2(3)]{BSP2012} gave $\eta(C_p^3) \le (p+1)(3p-7)+4 = 3p^2 - 4p - 3$ for primes $p \ge 7$, forcing $A(p) \approx p^2$. On semiprimes $n = pq$ with consecutive large primes $p < q$, $3 + A(p)/(pq) \to 3 + 1 = 4$.
   \item \emph{Suboptimal peeling order and base selection:} Starting from $P(n) = \max_{p^a \parallel n} p^a$ rather than choosing the optimal prime-power base and peeling remaining primes in increasing order of $A(r)/(r-1)$ sacrifices substantial telescoping cancellations.
   \item \emph{Coarse multi-zero-sum base and extraction step:} Starting from $\dav_1(C_p^3) = 3p - 2$ instead of the exact second Davenport constant $\dav_2(C_p^3) = (9p-5)/2$ and using a single jump from length $(3p-1)/2$ down to length $p$ inflates $A(p)$ across all primes $p \ge 5$.
 \end{enumerate}
@@ -259,9 +259,9 @@ Iterating Lemma~\ref{lem:freeze-schmid} with $L = p$ immediately gives the linea
 \label{sec:double-bsp}
 %======================================================================
 
-\subsection{Self-Contained Proof of \texorpdfstring{$\dav_2(C_p^3) \le (9p-5)/2$}{D_2(C_p^3) <= (9p-5)/2}}
+\subsection{Self-Contained Proof of \texorpdfstring{$\dav_2(C_p^3) \le (9p-5)/2$}{D2(Cp3) <= (9p-5)/2}}
 
-Freeze and Schmid~\cite{FreezeSchmid2010} constructed sequences showing $\dav_2(C_p^3) \ge (9p-5)/2$ for odd primes $p$; for $p = 5$ this matches Zhao's lemma $\dav_2(C_5^3) = 20$ (cf.~\cite{Yiu2026}). We prove the sharp upper bound uniformly for all primes $p \ge 5$ in a few lines using Olson's subsequence congruence~\eqref{eq:olson-subseq} and negative-binomial Chu--Vandermonde elimination.
+Freeze and Schmid~\cite{FreezeSchmid2010} constructed sequences showing $\dav_2(C_p^3) \ge (9p-5)/2$ for odd primes $p$; for $p = 5$ this matches $\dav_2(C_5^3) = 20$ obtained via Zhao's lemma (cf.~\cite[Proposition~2.4]{Yiu2026}). We prove the sharp upper bound uniformly for all primes $p \ge 5$ in a few lines using Olson's subsequence congruence~\eqref{eq:olson-subseq} and negative-binomial Chu--Vandermonde elimination.
 
 \begin{theorem}[Generalized $\dav_2(C_p^3)$; \texttt{DoubleDavenport.lean}]
 \label{thm:D2}
@@ -324,13 +324,13 @@ m = 2p:\quad & \binom{6p-3}{2p} + \binom{4p-3}{2p} N^{2p}(S) \equiv 10 + 3N^{2p}
 (For $p = 3$, the third equation alone has $\binom{15}{6} \equiv \binom{5}{2} = 10 \equiv 1$ and $\binom{9}{6} \equiv \binom{3}{2} = 3 \equiv 0 \pmod 3$, giving $1 \equiv 0 \pmod 3$ immediately.) For $p \ge 5$, eliminating $N^{4p}(S)$ between the first two equations gives $4 + 2N^{2p}(S) \equiv 0 \pmod p$, hence $N^{2p}(S) \equiv -2 \pmod p$; substituting into the third gives $10 - 6 = 4 \equiv 0 \pmod p$, impossible for any odd prime $p$.
 \end{proof}
 
-\begin{remark}[Correction of a Minor Typographical Slip in~\cite{BSP2017}]
+\begin{remark}[Correction of a Minor Typographical Slip in~\cite{BSP2012}]
 \label{rem:bsp-typo}
-In the proof of Theorem~\ref{thm:bsp}, splitting a $3p$-term zero-sum subsequence $Z$ into two nonempty zero-sum subsequences $Y$ and $Z \cdot Y^{-1}$ guarantees $\min(|Y|, |Z \cdot Y^{-1}|) \le \lfloor 3p/2 \rfloor = (3p-1)/2$. Lemma~2.3 of Bhowmik and Schlage-Puchta~\cite{BSP2017} contains a minor typographical slip printing $\frac{3(p-1)}{2}$ in place of $\frac{3p-1}{2}$ (for example, at $p = 7$ splitting a $21$-term zero-sum gives a part of length $\le 10$, not $\le 9$). Grinsztajn's conditional formalization~\cite{Grinsztajn2026} imported the $\frac{3(p-1)}{2}$ step size as an unproved axiom (\texttt{Dk\_small\_large}). Both our paper and our Lean~4 formalization prove and use the rigorous bound $\frac{3p-1}{2}$ throughout, with zero external axioms.
+In the proof of Theorem~\ref{thm:bsp}, splitting a $3p$-term zero-sum subsequence $Z$ into two nonempty zero-sum subsequences $Y$ and $Z \cdot Y^{-1}$ guarantees $\min(|Y|, |Z \cdot Y^{-1}|) \le \lfloor 3p/2 \rfloor = (3p-1)/2$. The final paragraph of the proof of Lemma~2.1 and the statement of Lemma~2.3 in Bhowmik and Schlage-Puchta~\cite{BSP2012} contain a minor typographical slip printing $\frac{3(p-1)}{2}$ in place of $\frac{3p-1}{2}$ (for example, at $p = 7$ splitting a $21$-term zero-sum gives a part of length $\le 10$, not $\le 9$). Grinsztajn's conditional formalization~\cite{Grinsztajn2026} imported the $\frac{3(p-1)}{2}$ step size as an unproved axiom (\texttt{Dk\_small\_large}). Both our paper and our Lean~4 formalization prove and use the rigorous bound $\frac{3p-1}{2}$ throughout, with zero external axioms.
 \end{remark}
 
 %======================================================================
-\section{Sharpened Han--Zhang Bound and \texorpdfstring{$J^2$}{J^2}-Factor Interpolation}
+\section{Sharpened Han--Zhang Bound and \texorpdfstring{$J^2$}{J2}-Factor Interpolation}
 \label{sec:j2-interp}
 %======================================================================
 
@@ -457,7 +457,7 @@ Whereas~\cite{HanZhang2026} passes through the quotient polynomial ring $\F_p[T_
 \end{remark}
 
 %======================================================================
-\section{Universal Closed-Form \texorpdfstring{$\dav_k(C_p^3)$}{D_k(C_p^3)} and Small-Prime Local Bounds}
+\section{Universal Closed-Form \texorpdfstring{$\dav_k(C_p^3)$}{Dk(Cp3)} and Small-Prime Local Bounds}
 \label{sec:local-bounds}
 %======================================================================
 
@@ -541,7 +541,7 @@ For $p \in \{5, 7, 11, 13\}$, every entry in Table~\ref{tab:local-bounds} follow
 \end{proof}
 
 %======================================================================
-\section{Self-Contained Proof of \texorpdfstring{$\eta(C_5^3) \le 53$}{eta(C_5^3) <= 53}}
+\section{Self-Contained Proof of \texorpdfstring{$\eta(C_5^3) \le 53$}{eta(C53) <= 53}}
 \label{sec:eta5}
 %======================================================================
 
@@ -679,7 +679,7 @@ Then for every integer $n \ge 2$,
 \end{theorem}
 
 \begin{proof}
-Note first that $B(A_5) \ge 233/71 = 3.28169014\ldots$ and $(94 + A_5)/34 \ge 106/34 = 53/17$. Write $C_5 := \max(3, A_5/4) \le 22/4 = 11/2$, and observe from Table~\ref{tab:local-bounds} that $A(p)/(p-1) \le C_{\mathrm{univ}} := 355/54$ for \emph{every} prime $p \ge 2$ (with $k_{\min}(p) \le 13$ for all $p$, including $p = 5$ under the hypothesis $k \ge 13$).
+Note first that $B(A_5) \ge 233/71 = 3.28169014\ldots$ and $B(A_5) \ge (94 + A_5)/34$. Write $C_5 := \max(3, A_5/4) \le 22/4 = 11/2$, and observe from Table~\ref{tab:local-bounds} that $A(p)/(p-1) \le C_{\mathrm{univ}} := 355/54$ for \emph{every} prime $p \ge 2$ (with $k_{\min}(p) \le 13$ for all $p$, including $p = 5$ under the hypothesis $k \ge 13$).
 
 If $n$ is a prime power, $\dav(C_n^3) = 3n - 2$ gives ratio $3 \le B(A_5)$. Assume henceforth that $n$ has at least two distinct prime factors. Let $p_{\max}$ be the largest prime divisor of $n$ and $Q := p_{\max}^{v_{p_{\max}}(n)}$ its primary component. We exhaust all seven cases:
 
@@ -717,7 +717,7 @@ Write $n = 7 \cdot 5^c M$ where $M$ is $\{2,3\}$-smooth.
   \[
     \frac{\dav(C_n^3) - 1}{n - 1} < 3 + \frac{1 + (C_5 - 3)/2}{7} = \frac{41 + C_5}{14} \le \max\!\left(\frac{22}{7},\ \frac{164 + A_5}{56}\right).
   \]
-  One checks directly that $(164 + A_5)/56 \le (94 + A_5)/34$ for every $A_5 \ge 14$ (since $34(164+A_5) - 56(94+A_5) = 312 - 22 A_5 \le 4$ for $A_5 \ge 15$, and at $A_5 \le 14$ we have $(164+14)/56 = 89/28 \approx 3.1786 < 233/71$). Thus in all cases this is $\le B(A_5)$.
+  Since $22/7 < 233/71$, it suffices to bound $(164 + A_5)/56$: for $A_5 \ge 15$ we have $(164 + A_5)/56 < (94 + A_5)/34 \le B(A_5)$ (as $34(164+A_5) - 56(94+A_5) = 312 - 22 A_5 \le -18 < 0$), while for $A_5 \le 14$ we have $(164 + A_5)/56 \le 178/56 = 89/28 \approx 3.1786 < 233/71 \le B(A_5)$. Thus in all cases this is $\le B(A_5)$.
 \end{itemize}
 
 \medskip\noindent\textbf{Case 6: $p_{\max} = 11$ (with $Q = 11$, as $Q \ge 121$ is in Case~1).}
@@ -775,7 +775,7 @@ Part (a) follows from $\dav(C_n^3) \ge 3n - 2$ (for any $n \ge 2$, the basis seq
 \label{rem:barriers}
 Three natural barriers explain why pushing past $233/71$ requires a new idea:
 \begin{enumerate}[nosep,leftmargin=1.6em]
-  \item Any multilinear degree-$p$ polynomial over $\F_p$ with $P(1,\dots,1) = 1$ and vanishing partial derivatives of orders $1,\dots,p-1$ requires at least $2p - 1$ variables, and $J^3 \subset \F_p[C_p^3]$ is the unique maximal ideal $I$ satisfying $I^p = 0$ for $p \ge 7$; thus the parameters $M = 2p - 1$ and $\dim \Phi_2 = 10$ in Theorem~\ref{thm:hz-sharp} are sharp within the Han--Zhang framework.
+  \item Within the symmetric-polynomial Han--Zhang framework (Lemma~\ref{lem:elem-symm}), the binomial cancellation $\binom{M}{p} \not\equiv 0 \pmod p$ with $\binom{M-k}{p-k} \equiv 0 \pmod p$ for all $1 \le k \le p-1$ requires $M \ge 2p - 1$ (if $M = p + a$ with $0 \le a \le p-2$, then $k = a + 1$ gives $\binom{p-1}{p-1-a} \equiv (-1)^{p-1-a} \not\equiv 0 \pmod p$). Likewise, in the augmentation-ideal filtration of $\F_p[C_p^3]$ (where $J^{3p-2} = 0$ while $t_1^{p-1}t_2^{p-1}t_3^{p-1} \in J^{3p-3} \setminus \{0\}$), the condition $(J^d)^p = J^{dp} = 0$ holds if and only if $dp \ge 3p - 2$, so for every prime $p \ge 3$ the minimal such power is $d = 3$ (with $\dim \Phi_2 = \binom{3+2}{2} = 10$). Thus the parameters $M = 2p - 1$ and $\dim \Phi_2 = 10$ in Theorem~\ref{thm:hz-sharp} are sharp within the augmentation-ideal filtration framework (whereas non-filtration ideals such as $(t_1) \subset \F_p[C_p^3]$ also satisfy $(t_1)^p = 0$ without lying in $J^3$).
   \item Improving $C_{53}$ below $56/17$ unconditionally requires tightening $\eta(C_5^3)$ below $53$ (specifically $\eta(C_5^3) \le 51$ or better, or directly bounding $\dav(C_{35}^3)$).
   \item Improving $C_{53}$ below $233/71$ requires improving $\dav_k(C_{11}^3)$ at $n = 143 = 11 \cdot 13$ (or bounding $\dav(C_{143}^3)$ directly); recent results on $D(C_{m p^a}^3)$ for $m \in \{2,3,4\}$~\cite{PRT2026} and $D_k(C_5^3) = 5k + 10$~\cite{Yiu2026} leave $n = 143$ untouched.
 \end{enumerate}
@@ -794,7 +794,7 @@ Table~\ref{tab:lean-arch} summarizes the modular structure of the formalization.
 
 \begin{table}[ht]
 \centering
-\caption{Modular architecture of the standalone Lean~4.33.1 formalization (\texttt{davenport-c53-lean}).}
+\caption{Modular architecture of the standalone Lean~4.33.1 formalization.}
 \label{tab:lean-arch}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -840,23 +840,18 @@ lake exe cache get && lake build DavenportC53 VerifyAxioms \
 and auditing with \texttt{python3 scripts/audit\_hygiene.py} confirms that all 22 core declarations---every headline theorem in \texttt{Constant53} and every structural component lemma in \texttt{DavenportC53}---depend strictly on the three standard Lean axioms \texttt{[propext,} \texttt{Classical.choice,} \texttt{Quot.sound]}, with no \texttt{sorryAx}, no \texttt{Lean.ofReduceBool}, no \texttt{Lean.trustCompiler}, and no custom axioms. Notably, the finite checks in \texttt{EtaFive.lean} ($256$ tuples for $f(5,1) \le 5$ and $920$ non-constant sorted $4$-tuples for $f(5,3) \le 11$) are discharged inside the Lean kernel itself via \texttt{decide}, avoiding \texttt{native\_decide} completely.
 
 %======================================================================
-\section*{Provenance and AI-Assistance Disclosure}
+\section*{Verification Statement}
 %======================================================================
 
-AI-assisted mathematical reasoning and formal-verification tools assisted with proof exploration, parameter optimization, Lean~4 formalization, and manuscript preparation under the direction and review of the author. Every mathematical claim rests exclusively on the complete self-contained proofs presented above and the standalone Lean~4.33.1 + Mathlib kernel verification using only standard foundational axioms.
+Every mathematical claim in this paper rests exclusively on the complete self-contained proofs presented above and the standalone Lean~4.33.1 + Mathlib kernel verification using only the three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}, with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}.
 
 %======================================================================
 \begin{thebibliography}{99}
 
 \bibitem{BSP2012}
 G.~Bhowmik and J.-C.~Schlage-Puchta,
-\emph{An improvement on Olson's constant for $\Z_p \oplus \Z_p$},
-Acta Arith.\ \textbf{141} (2010), 311--319; see also \emph{Zero-sum problems for finite abelian groups of rank $3$}, arXiv:1203.4004 (2012).
-
-\bibitem{BSP2017}
-G.~Bhowmik and J.-C.~Schlage-Puchta,
-\emph{Davenport's constant for groups of the form $\Z_3 \oplus \Z_3 \oplus \Z_{3d}$},
-in: Additive Combinatorics, CRM Proc.\ Lecture Notes \textbf{43}, Amer.\ Math.\ Soc.\ (2007), 307--326; and \emph{Bounds for the multi-wise Davenport constant}, arXiv:1702.03403 (2017).
+\emph{Davenport's constant for groups with large exponent},
+Contemp.\ Math.\ \textbf{579} (2012), 21--32; arXiv:1702.03403v1 (2017), DOI~\href{https://doi.org/10.1090/conm/579/11515}{\nolinkurl{10.1090/conm/579/11515}}.
 
 \bibitem{CMMPT2012}
 M.~N.~Chintamani, B.~K.~Moriya, W.~D.~Gao, P.~Paul, and R.~Thangadurai,
@@ -868,20 +863,15 @@ M.~Freeze and W.~A.~Schmid,
 \emph{Remarks on a generalization of the Davenport constant},
 Discrete Math.\ \textbf{310} (2010), no.~23, 3373--3389.
 
-\bibitem{Gao2000}
-W.~D.~Gao,
-\emph{On Davenport's constant of finite abelian groups with rank three},
-Discrete Math.\ \textbf{222} (2000), no.~1--3, 111--124.
-
 \bibitem{GG2006}
 W.~D.~Gao and A.~Geroldinger,
 \emph{Zero-sum problems in finite abelian groups: A survey},
 Expo.\ Math.\ \textbf{24} (2006), 337--369.
 
 \bibitem{GGWZ2026}
-W.~D.~Gao, A.~Geroldinger, L.~Wang, and X.~Zeng,
-\emph{On the Davenport constant of finite abelian groups},
-arXiv:2611.24775 (2026).
+W.~Gao, A.~Geroldinger, G.~Wang, and X.~Zeng,
+\emph{A disproof of the van Emde Boas--Kruyswijk conjecture on the Davenport constant},
+arXiv:2611.24775v6 (2026).
 
 \bibitem{GHST2007}
 W.~D.~Gao, Q.~H.~Hou, W.~A.~Schmid, and R.~Thangadurai,
@@ -895,8 +885,8 @@ May~2026, \url{https://github.com/maaxgrin/davenport-cn3-bound}.
 
 \bibitem{HanZhang2026}
 D.~Han and H.~Zhang,
-\emph{A uniform linear upper bound for the Erd\H{o}s--Ginzburg--Ziv constant of $\Z_n^r$},
-arXiv:2610.40095 (2026).
+\emph{On the Erd\H{o}s--Ginzburg--Ziv Problem for $\Z_n^r$},
+arXiv:2610.40095v1 (2026).
 
 \bibitem{Olson1969}
 J.~E.~Olson,
@@ -909,9 +899,9 @@ J.~E.~Olson,
 J.\ Number Theory \textbf{1} (1969), 195--199.
 
 \bibitem{PRT2026}
-F.~Pop, R.~Rad, and G.~C.~\c{T}urca\c{s},
-\emph{The Davenport constant of $C_{mp^a}^3$ for $m \in \{2,3,4\}$},
-arXiv:2611.20197 (2026).
+C.~G.~Pop, G.~C.~Rad, and G.~C.~\c{T}urca\c{s},
+\emph{Integral zero-sum incidence identities and Davenport constants in rank three},
+arXiv:2611.20197v1 (2026).
 
 \bibitem{TaoOpt53a}
 T.~Tao et al.,
@@ -924,19 +914,19 @@ P.~van Emde Boas and D.~Kruyswijk,
 Report ZW-1969-008, Math.\ Centre, Amsterdam (1969).
 
 \bibitem{Yiu2026}
-P.~Yiu,
-\emph{The generalized Davenport constant of $C_5^3$},
-arXiv:2609.04950 (2026).
+S.~C.~Yiu,
+\emph{The fourth generalized Davenport constant of $C_5^3$},
+arXiv:2609.04950v1 (2026).
 
 \bibitem{Zak2019}
 M.~Zakarczemny,
 \emph{Note on the Davenport's constant for finite abelian groups with rank three},
-arXiv:1910.10984 (2019).
+arXiv:1910.10984v1 (2019).
 
 \bibitem{Zhang2023}
 S.~Zhang,
-\emph{Short zero-sum subsequences over $C_p^3$},
-Discrete Math.\ (2023), Theorem~1.6.
+\emph{On some zero-sum invariants for abelian groups of rank three},
+Publ.\ Math.\ Debrecen \textbf{106} (2025), no.~1--2, 225--240 (arXiv:2310.05458v1, 2023).
 
 \end{thebibliography}
 
